@@ -8,6 +8,7 @@ import TaskList from '../components/TaskList';
 import TaskDetailPanel from '../components/TaskDetailPanel';
 import CreateTaskModal from '../components/CreateTaskModal';
 import ProjectMembers from '../components/ProjectMembers';
+import Communication from '../components/Communication';
 import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
@@ -227,7 +228,7 @@ const ProjectView = () => {
                 <div className="mb-6">
                   <div className="border-b border-gray-200">
                     <nav className="-mb-px flex space-x-8">
-                      {['tasks', 'members', 'settings'].map((tab) => (
+                      {['tasks', 'members', 'communication', 'settings'].map((tab) => (
                         <button
                           key={tab}
                           onClick={() => setActiveTab(tab)}
@@ -313,6 +314,13 @@ const ProjectView = () => {
                     project={project}
                     onProjectUpdate={handleProjectUpdate}
                     currentUser={user}
+                  />
+                )}
+
+                {activeTab === 'communication' && (
+                  <Communication
+                    projectId={projectId}
+                    project={project}
                   />
                 )}
 

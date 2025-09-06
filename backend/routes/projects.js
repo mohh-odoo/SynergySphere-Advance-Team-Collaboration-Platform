@@ -3,6 +3,7 @@ const { body, validationResult } = require('express-validator');
 const Project = require('../models/Project');
 const Task = require('../models/Task');
 const User = require('../models/User');
+const Message = require('../models/Message');
 const auth = require('../middleware/auth');
 
 const router = express.Router();
@@ -486,6 +487,338 @@ router.delete('/:id/members/:userId', auth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error removing member'
+    });
+  }
+});
+
+// @route   GET /api/projects/:id/messages
+// @desc    Get project messages
+// @access  Private
+router.get('/:id/messages', auth, async (req, res) => {
+  try {
+    // Use the same logic as the project fetching endpoint
+    const project = await Project.findOne({
+      _id: req.params.id,
+      $or: [
+        { owner: req.user.userId },
+        { 'members.user': req.user.userId }
+      ]
+    })
+    .populate('owner', 'name email avatar')
+    .populate('members.user', 'name email avatar');
+    
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found or access denied'
+      });
+    }
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 50;
+    const skip = (page - 1) * limit;
+
+    const messages = await Message.find({
+      project: req.params.id,
+      isDeleted: false
+    })
+    .populate('sender', 'name email avatar')
+    .populate('replyTo', 'content senderName')
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+    const totalMessages = await Message.countDocuments({
+      project: req.params.id,
+      isDeleted: false
+    });
+
+    res.json({
+      success: true,
+      data: {
+        messages: messages.reverse(), // Reverse to show oldest first
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalMessages / limit),
+          totalMessages,
+          hasNext: page < Math.ceil(totalMessages / limit),
+          hasPrev: page > 1
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Get messages error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error fetching messages'
+    });
+  }
+});
+
+// @route   POST /api/projects/:id/messages
+// @desc    Send a message to project
+// @access  Private
+router.post('/:id/messages', [
+  auth,
+  body('content').trim().isLength({ min: 1, max: 1000 }).withMessage('Message content is required and must be less than 1000 characters')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: errors.array()
+      });
+    }
+
+    // Use the same logic as the project fetching endpoint
+    const project = await Project.findOne({
+      _id: req.params.id,
+      $or: [
+        { owner: req.user.userId },
+        { 'members.user': req.user.userId }
+      ]
+    })
+    .populate('owner', 'name email avatar')
+    .populate('members.user', 'name email avatar');
+    
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found or access denied'
+      });
+    }
+
+    const { content, replyTo } = req.body;
+
+    // Get user details
+    const user = await User.findById(req.user.userId);
+
+    const message = new Message({
+      content: content.trim(),
+      project: req.params.id,
+      sender: req.user.userId,
+      senderName: user.name,
+      senderAvatar: user.avatar,
+      replyTo: replyTo || null
+    });
+
+    await message.save();
+
+    // Update project last activity
+    project.lastActivity = new Date();
+    await project.save();
+
+    // Populate the message for response
+    await message.populate([
+      { path: 'sender', select: 'name email avatar' },
+      { path: 'replyTo', select: 'content senderName' }
+    ]);
+
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`project-${req.params.id}`).emit('new-message', message);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Message sent successfully',
+      data: {
+        message
+      }
+    });
+
+  } catch (error) {
+    console.error('Send message error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error sending message'
+    });
+  }
+});
+
+// @route   PUT /api/projects/:id/messages/:messageId
+// @desc    Edit a message
+// @access  Private
+router.put('/:id/messages/:messageId', [
+  auth,
+  body('content').trim().isLength({ min: 1, max: 1000 }).withMessage('Message content is required and must be less than 1000 characters')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: errors.array()
+      });
+    }
+
+    const message = await Message.findById(req.params.messageId);
+    
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: 'Message not found'
+      });
+    }
+
+    // Check if user can edit this message
+    if (!message.canEdit(req.user.userId)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You can only edit your own messages'
+      });
+    }
+
+    const { content } = req.body;
+    message.content = content.trim();
+    message.isEdited = true;
+    message.editedAt = new Date();
+
+    await message.save();
+
+    // Populate the message for response
+    await message.populate([
+      { path: 'sender', select: 'name email avatar' },
+      { path: 'replyTo', select: 'content senderName' }
+    ]);
+
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`project-${req.params.id}`).emit('message-updated', message);
+    }
+
+    res.json({
+      success: true,
+      message: 'Message updated successfully',
+      data: {
+        message
+      }
+    });
+
+  } catch (error) {
+    console.error('Edit message error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error editing message'
+    });
+  }
+});
+
+// @route   DELETE /api/projects/:id/messages/:messageId
+// @desc    Delete a message
+// @access  Private
+router.delete('/:id/messages/:messageId', auth, async (req, res) => {
+  try {
+    const message = await Message.findById(req.params.messageId);
+    
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: 'Message not found'
+      });
+    }
+
+    // Get user role in project
+    const project = await Project.findById(req.params.id);
+    const userRole = project.getUserRole(req.user.userId);
+
+    // Check if user can delete this message
+    if (!message.canDelete(req.user.userId, userRole)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You cannot delete this message'
+      });
+    }
+
+    message.isDeleted = true;
+    message.deletedAt = new Date();
+    await message.save();
+
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`project-${req.params.id}`).emit('message-deleted', {
+        messageId: message._id,
+        projectId: req.params.id
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Message deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete message error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error deleting message'
+    });
+  }
+});
+
+// @route   POST /api/projects/:id/messages/:messageId/reactions
+// @desc    Add reaction to a message
+// @access  Private
+router.post('/:id/messages/:messageId/reactions', [
+  auth,
+  body('emoji').trim().isLength({ min: 1, max: 10 }).withMessage('Emoji is required')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: errors.array()
+      });
+    }
+
+    const message = await Message.findById(req.params.messageId);
+    
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: 'Message not found'
+      });
+    }
+
+    const { emoji } = req.body;
+    message.addReaction(req.user.userId, emoji);
+    await message.save();
+
+    // Populate the message for response
+    await message.populate([
+      { path: 'sender', select: 'name email avatar' },
+      { path: 'reactions.user', select: 'name email avatar' },
+      { path: 'replyTo', select: 'content senderName' }
+    ]);
+
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`project-${req.params.id}`).emit('message-reaction-updated', message);
+    }
+
+    res.json({
+      success: true,
+      message: 'Reaction added successfully',
+      data: {
+        message
+      }
+    });
+
+  } catch (error) {
+    console.error('Add reaction error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error adding reaction'
     });
   }
 });

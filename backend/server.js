@@ -3,12 +3,14 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const http = require('http');
 const socketIo = require('socket.io');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 const authRoutes = require('./routes/auth');
 const projectRoutes = require('./routes/projects');
 const taskRoutes = require('./routes/tasks');
 const userRoutes = require('./routes/users');
+const Project = require('./models/Project');
 
 const app = express();
 const server = http.createServer(app);
@@ -42,16 +44,98 @@ app.use('/api/users', userRoutes);
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
+  // Middleware to authenticate socket connections
+  socket.use((packet, next) => {
+    const token = socket.handshake.auth.token;
+    if (!token) {
+      return next(new Error('Authentication error: No token provided'));
+    }
+
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      socket.userId = decoded.userId;
+      socket.user = decoded;
+      next();
+    } catch (err) {
+      next(new Error('Authentication error: Invalid token'));
+    }
+  });
+
   // Join project room
   socket.on('join-project', (projectId) => {
     socket.join(projectId);
-    console.log(`User ${socket.id} joined project ${projectId}`);
+    console.log(`User ${socket.userId} joined project ${projectId}`);
   });
 
   // Leave project room
   socket.on('leave-project', (projectId) => {
     socket.leave(projectId);
-    console.log(`User ${socket.id} left project ${projectId}`);
+    console.log(`User ${socket.userId} left project ${projectId}`);
+  });
+
+  // Join project chat room with authentication
+  socket.on('join-project-chat', async (data) => {
+    try {
+      const { projectId, userId, token } = data;
+      
+      // Verify user is a team member using the same logic as API endpoints
+      const project = await Project.findOne({
+        _id: projectId,
+        $or: [
+          { owner: userId },
+          { 'members.user': userId }
+        ]
+      });
+      
+      if (!project) {
+        socket.emit('error', { message: 'Project not found or access denied' });
+        return;
+      }
+
+      socket.join(`project-${projectId}`);
+      socket.projectId = projectId;
+      console.log(`User ${userId} joined project chat ${projectId}`);
+      
+      // Notify others that user joined
+      socket.to(`project-${projectId}`).emit('user-joined-chat', {
+        userId: userId,
+        userName: socket.user.name
+      });
+    } catch (error) {
+      console.error('Join project chat error:', error);
+      socket.emit('error', { message: 'Failed to join chat' });
+    }
+  });
+
+  // Leave project chat room
+  socket.on('leave-project-chat', (data) => {
+    const { projectId, userId } = data;
+    socket.leave(`project-${projectId}`);
+    delete socket.projectId;
+    console.log(`User ${userId} left project chat ${projectId}`);
+    
+    // Notify others that user left
+    socket.to(`project-${projectId}`).emit('user-left-chat', {
+      userId: userId,
+      userName: socket.user.name
+    });
+  });
+
+  // Handle typing indicators
+  socket.on('typing', (data) => {
+    const { projectId, userId, userName } = data;
+    socket.to(`project-${projectId}`).emit('user-typing', {
+      userId: userId,
+      userName: userName
+    });
+  });
+
+  // Handle stop typing
+  socket.on('stop-typing', (data) => {
+    const { projectId, userId } = data;
+    socket.to(`project-${projectId}`).emit('user-stopped-typing', {
+      userId: userId
+    });
   });
 
   // Handle task updates
@@ -59,13 +143,32 @@ io.on('connection', (socket) => {
     socket.to(data.projectId).emit('task-updated', data);
   });
 
-  // Handle new messages
+  // Handle new messages (legacy support)
   socket.on('new-message', (data) => {
     socket.to(data.projectId).emit('message-received', data);
   });
 
+  // Handle send message
+  socket.on('send-message', (data) => {
+    const { projectId, message } = data;
+    socket.to(`project-${projectId}`).emit('new-message', message);
+  });
+
   socket.on('disconnect', () => {
     console.log('User disconnected:', socket.id);
+    
+    // Notify project chat users if they were in a chat
+    if (socket.projectId) {
+      socket.to(`project-${socket.projectId}`).emit('user-left-chat', {
+        userId: socket.userId,
+        userName: socket.user.name
+      });
+    }
+  });
+
+  // Error handling
+  socket.on('error', (error) => {
+    console.error('Socket error:', error);
   });
 });
 

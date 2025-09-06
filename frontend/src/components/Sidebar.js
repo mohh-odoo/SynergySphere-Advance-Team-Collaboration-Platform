@@ -51,7 +51,7 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject }) => {
   };
 
   return (
-    <div className="w-64 bg-gray-800 text-white flex flex-col h-screen">
+    <div className="w-64 bg-gray-800 text-white flex flex-col h-screen sticky top-0">
       {/* Create Button (restore original position at the very top) */}
       <div className="p-4">
         <button
@@ -63,7 +63,7 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject }) => {
         </button>
       </div>
       {/* Main Navigation */}
-      <nav className="flex-1 px-3 py-4">
+      <nav className="flex-1 px-3 py-4 overflow-y-auto dark-scrollbar">
         <div className="space-y-1">
           {sidebarItems.map((item) => {
             const Icon = item.icon;
