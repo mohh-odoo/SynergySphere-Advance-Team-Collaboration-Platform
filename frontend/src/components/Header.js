@@ -55,12 +55,6 @@ const Header = ({ user, onSearch }) => {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Create Button */}
-          <button className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            Create
-          </button>
-
           {/* Navigation Arrows and Clock */}
           <div className="flex items-center space-x-2">
             <button className="p-2 text-gray-300 hover:text-white transition-colors">

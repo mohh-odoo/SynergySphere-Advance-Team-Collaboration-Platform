@@ -29,7 +29,7 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject }) => {
   };
 
   const sidebarItems = [
-    { id: "home", label: "Home", icon: Home, path: "/home" },
+    { id: "home", label: "Home", icon: Home, path: "/dashboard" },
     { id: "tasks", label: "My tasks", icon: CheckSquare, path: "/dashboard" },
     { id: "inbox", label: "Inbox", icon: Inbox, path: "/inbox" },
   ];
@@ -52,6 +52,16 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject }) => {
 
   return (
     <div className="w-64 bg-gray-800 text-white flex flex-col h-screen">
+      {/* Create Button (restore original position at the very top) */}
+      <div className="p-4">
+        <button
+          onClick={onCreateProject}
+          className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center justify-center gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          Create
+        </button>
+      </div>
       {/* Main Navigation */}
       <nav className="flex-1 px-3 py-4">
         <div className="space-y-1">

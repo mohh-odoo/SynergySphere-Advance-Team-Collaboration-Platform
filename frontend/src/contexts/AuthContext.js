@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import axios from 'axios';
+import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
@@ -63,7 +64,7 @@ export const AuthProvider = ({ children }) => {
     const checkAuth = async () => {
       if (state.token) {
         try {
-          const response = await axios.get('/api/auth/profile');
+          const response = await api.get('/api/auth/profile');
           dispatch({
             type: 'LOGIN_SUCCESS',
             payload: {
@@ -86,7 +87,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
-      const response = await axios.post('/api/auth/login', { email, password });
+      const response = await api.post('/api/auth/login', { email, password });
       
       dispatch({
         type: 'LOGIN_SUCCESS',
@@ -106,7 +107,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (name, email, password) => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
-      const response = await axios.post('/api/auth/register', { name, email, password });
+      const response = await api.post('/api/auth/register', { name, email, password });
       
       dispatch({
         type: 'LOGIN_SUCCESS',

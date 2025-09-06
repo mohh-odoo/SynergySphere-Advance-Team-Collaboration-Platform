@@ -7,7 +7,8 @@ import Header from '../components/Header';
 import TaskList from '../components/TaskList';
 import TaskDetailPanel from '../components/TaskDetailPanel';
 import CreateTaskModal from '../components/CreateTaskModal';
-import axios from 'axios';
+import ProjectMembers from '../components/ProjectMembers';
+import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
 const ProjectView = () => {
@@ -24,6 +25,7 @@ const ProjectView = () => {
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [view, setView] = useState('List');
   const [filter, setFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState('tasks');
 
   useEffect(() => {
     fetchProject();
@@ -72,7 +74,7 @@ const ProjectView = () => {
 
   const fetchProject = async () => {
     try {
-      const response = await axios.get(`/api/projects/${projectId}`);
+      const response = await api.get(`/api/projects/${projectId}`);
       setProject(response.data.data.project);
     } catch (error) {
       console.error('Error fetching project:', error);
@@ -83,7 +85,7 @@ const ProjectView = () => {
 
   const fetchProjects = async () => {
     try {
-      const response = await axios.get('/api/projects');
+      const response = await api.get('/api/projects');
       setProjects(response.data.data.projects);
     } catch (error) {
       console.error('Error fetching projects:', error);
@@ -92,7 +94,7 @@ const ProjectView = () => {
 
   const fetchTasks = async () => {
     try {
-      const response = await axios.get(`/api/tasks/projects/${projectId}`);
+      const response = await api.get(`/api/tasks/projects/${projectId}`);
       setTasks(response.data.data.tasks);
     } catch (error) {
       console.error('Error fetching tasks:', error);
@@ -108,7 +110,7 @@ const ProjectView = () => {
 
   const handleCreateTask = async (taskData) => {
     try {
-      const response = await axios.post(`/api/tasks/projects/${projectId}`, taskData);
+      const response = await api.post(`/api/tasks/projects/${projectId}`, taskData);
       setTasks([response.data.data.task, ...tasks]);
       setShowCreateTask(false);
       toast.success('Task created successfully!');
@@ -120,7 +122,7 @@ const ProjectView = () => {
 
   const handleTaskUpdate = async (taskId, updates) => {
     try {
-      const response = await axios.put(`/api/tasks/${taskId}`, updates);
+      const response = await api.put(`/api/tasks/${taskId}`, updates);
       const updatedTask = response.data.data.task;
       setTasks(prev => prev.map(t => t._id === taskId ? updatedTask : t));
       if (selectedTask && selectedTask._id === taskId) {
@@ -135,6 +137,10 @@ const ProjectView = () => {
 
   const handleProjectSelect = (selectedProject) => {
     navigate(`/project/${selectedProject._id}`);
+  };
+
+  const handleProjectUpdate = (updatedProject) => {
+    setProject(updatedProject);
   };
 
   const filteredTasks = tasks.filter(task => {
@@ -217,16 +223,16 @@ const ProjectView = () => {
                   </div>
                 </div>
 
-                {/* View Tabs */}
+                {/* Main Tabs */}
                 <div className="mb-6">
                   <div className="border-b border-gray-200">
                     <nav className="-mb-px flex space-x-8">
-                      {['Overview', 'List', 'Board', 'Timeline', 'Dashboard', 'Gantt', 'Workload', 'Note', 'Calendar'].map((tab) => (
+                      {['tasks', 'members', 'settings'].map((tab) => (
                         <button
                           key={tab}
-                          onClick={() => setView(tab)}
-                          className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
-                            view === tab
+                          onClick={() => setActiveTab(tab)}
+                          className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors capitalize ${
+                            activeTab === tab
                               ? 'border-primary-500 text-primary-600'
                               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                           }`}
@@ -234,50 +240,88 @@ const ProjectView = () => {
                           {tab}
                         </button>
                       ))}
-                      <button className="py-2 px-1 text-gray-400 hover:text-gray-600">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                      </button>
                     </nav>
                   </div>
                 </div>
 
-                {/* Add Task Button */}
-                <div className="mb-6">
-                  <button
-                    onClick={() => setShowCreateTask(true)}
-                    className="btn-primary flex items-center gap-2"
-                  >
-                    <span>+</span>
-                    Add task
-                  </button>
-                </div>
-
-                {/* Filters and Controls */}
-                <div className="mb-6 flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <select
-                      value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
-                      className="input-field w-auto"
-                    >
-                      <option value="all">All tasks</option>
-                      <option value="assigned">Assigned to me</option>
-                      <option value="created">Created by me</option>
-                      <option value="Open">Open</option>
-                      <option value="InProgress">In Progress</option>
-                      <option value="Completed">Completed</option>
-                    </select>
+                {/* Task View Tabs */}
+                {activeTab === 'tasks' && (
+                  <div className="mb-6">
+                    <div className="border-b border-gray-200">
+                      <nav className="-mb-px flex space-x-8">
+                        {['List', 'Board', 'Timeline', 'Calendar'].map((tab) => (
+                          <button
+                            key={tab}
+                            onClick={() => setView(tab)}
+                            className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                              view === tab
+                                ? 'border-primary-500 text-primary-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            }`}
+                          >
+                            {tab}
+                          </button>
+                        ))}
+                      </nav>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {/* Task List */}
-                <TaskList 
-                  tasks={filteredTasks}
-                  view={view}
-                  onTaskSelect={handleTaskSelect}
-                />
+                {/* Content based on active tab */}
+                {activeTab === 'tasks' && (
+                  <>
+                    {/* Add Task Button */}
+                    <div className="mb-6">
+                      <button
+                        onClick={() => setShowCreateTask(true)}
+                        className="btn-primary flex items-center gap-2"
+                      >
+                        <span>+</span>
+                        Add task
+                      </button>
+                    </div>
+
+                    {/* Filters and Controls */}
+                    <div className="mb-6 flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <select
+                          value={filter}
+                          onChange={(e) => setFilter(e.target.value)}
+                          className="input-field w-auto"
+                        >
+                          <option value="all">All tasks</option>
+                          <option value="assigned">Assigned to me</option>
+                          <option value="created">Created by me</option>
+                          <option value="Open">Open</option>
+                          <option value="InProgress">In Progress</option>
+                          <option value="Completed">Completed</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Task List */}
+                    <TaskList 
+                      tasks={filteredTasks}
+                      view={view}
+                      onTaskSelect={handleTaskSelect}
+                    />
+                  </>
+                )}
+
+                {activeTab === 'members' && (
+                  <ProjectMembers
+                    project={project}
+                    onProjectUpdate={handleProjectUpdate}
+                    currentUser={user}
+                  />
+                )}
+
+                {activeTab === 'settings' && (
+                  <div className="bg-white rounded-lg border border-gray-200 p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Project Settings</h3>
+                    <p className="text-gray-500">Project settings will be available here.</p>
+                  </div>
+                )}
               </div>
             </div>
 

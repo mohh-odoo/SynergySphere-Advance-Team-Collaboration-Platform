@@ -1,8 +1,37 @@
 const express = require('express');
+const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
+const Project = require('../models/Project');
 const auth = require('../middleware/auth');
 
 const router = express.Router();
+
+// @route   GET /api/users/debug
+// @desc    Debug route to check users in database
+// @access  Private
+router.get('/debug', auth, async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments();
+    const activeUsers = await User.countDocuments({ isActive: true });
+    const allUsers = await User.find().select('name email isActive').limit(5);
+    
+    res.json({
+      success: true,
+      debug: {
+        totalUsers,
+        activeUsers,
+        sampleUsers: allUsers
+      }
+    });
+  } catch (error) {
+    console.error('Debug users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Debug error',
+      error: error.message
+    });
+  }
+});
 
 // @route   GET /api/users/search
 // @desc    Search users by name or email
@@ -49,6 +78,56 @@ router.get('/search', auth, async (req, res) => {
   }
 });
 
+// @route   GET /api/users
+// @desc    Get all users (for team management)
+// @access  Private
+router.get('/', auth, async (req, res) => {
+  try {
+    const { page = 1, limit = 50, search } = req.query;
+    const skip = (page - 1) * limit;
+
+    // Build search query
+    const query = { isActive: true };
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    console.log('Fetching users with query:', query); // Debug log
+
+    const users = await User.find(query)
+      .select('name email avatar role isActive createdAt')
+      .sort({ name: 1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    const total = await User.countDocuments(query);
+
+    console.log(`Found ${users.length} users out of ${total} total`); // Debug log
+
+    res.json({
+      success: true,
+      data: {
+        users,
+        pagination: {
+          current: parseInt(page),
+          pages: Math.ceil(total / limit),
+          total
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Get users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error fetching users'
+    });
+  }
+});
+
 // @route   GET /api/users/:id
 // @desc    Get user by ID
 // @access  Private
@@ -76,6 +155,47 @@ router.get('/:id', auth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error fetching user'
+    });
+  }
+});
+
+// @route   GET /api/users/:id/projects
+// @desc    Get user's projects
+// @access  Private
+router.get('/:id/projects', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if user is requesting their own projects or has admin access
+    if (id !== req.user.userId && req.user.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const projects = await Project.find({
+      $or: [
+        { owner: id },
+        { 'members.user': id }
+      ]
+    })
+    .populate('owner', 'name email avatar')
+    .populate('members.user', 'name email avatar')
+    .sort({ lastActivity: -1 });
+
+    res.json({
+      success: true,
+      data: {
+        projects
+      }
+    });
+
+  } catch (error) {
+    console.error('Get user projects error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error fetching user projects'
     });
   }
 });

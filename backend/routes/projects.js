@@ -2,6 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const Project = require('../models/Project');
 const Task = require('../models/Task');
+const User = require('../models/User');
 const auth = require('../middleware/auth');
 
 const router = express.Router();
@@ -70,8 +71,9 @@ router.post('/', [
       });
     }
 
-    const { name, description, color, visibility } = req.body;
+    const { name, description, color, visibility, initialMembers } = req.body;
 
+    // Create project with owner as first member
     const project = new Project({
       name,
       description,
@@ -88,6 +90,17 @@ router.post('/', [
         }
       }]
     });
+
+    // Add initial members if provided
+    if (initialMembers && Array.isArray(initialMembers)) {
+      for (const member of initialMembers) {
+        // Verify user exists
+        const user = await User.findById(member.userId);
+        if (user && member.userId !== req.user.userId) {
+          project.addMember(member.userId, member.role || 'member');
+        }
+      }
+    }
 
     await project.save();
 
@@ -308,6 +321,15 @@ router.post('/:id/members', [
 
     const { userId, role = 'member' } = req.body;
 
+    // Check if user exists
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
     // Check if user is already a member
     if (project.isMember(userId)) {
       return res.status(400).json({
@@ -326,6 +348,14 @@ router.post('/:id/members', [
       { path: 'members.user', select: 'name email avatar' }
     ]);
 
+    // Emit real-time update
+    const io = req.app.get('io');
+    io.to(project._id.toString()).emit('member-added', {
+      project: project,
+      member: user,
+      addedBy: req.user.user
+    });
+
     res.json({
       success: true,
       message: 'Member added successfully',
@@ -339,6 +369,68 @@ router.post('/:id/members', [
     res.status(500).json({
       success: false,
       message: 'Server error adding member'
+    });
+  }
+});
+
+// @route   GET /api/projects/:id/available-users
+// @desc    Get users available to add to project
+// @access  Private
+router.get('/:id/available-users', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { search } = req.query;
+
+    // Check if user has access to the project
+    const project = await Project.findOne({
+      _id: id,
+      $or: [
+        { owner: req.user.userId },
+        { 'members.user': req.user.userId, 'members.permissions.canManageMembers': true }
+      ]
+    });
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found or insufficient permissions'
+      });
+    }
+
+    // Get current member IDs
+    const currentMemberIds = project.members.map(member => member.user.toString());
+    currentMemberIds.push(project.owner.toString());
+
+    // Build search query
+    const query = {
+      _id: { $nin: currentMemberIds },
+      isActive: true
+    };
+
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const availableUsers = await User.find(query)
+      .select('name email avatar role')
+      .sort({ name: 1 })
+      .limit(20);
+
+    res.json({
+      success: true,
+      data: {
+        users: availableUsers
+      }
+    });
+
+  } catch (error) {
+    console.error('Get available users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error fetching available users'
     });
   }
 });

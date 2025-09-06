@@ -6,7 +6,7 @@ import Header from '../components/Header';
 import TaskList from '../components/TaskList';
 import CreateProjectModal from '../components/CreateProjectModal';
 import CreateTaskModal from '../components/CreateTaskModal';
-import axios from 'axios';
+import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
 const Dashboard = () => {
@@ -29,7 +29,7 @@ const Dashboard = () => {
 
   const fetchProjects = async () => {
     try {
-      const response = await axios.get('/api/projects');
+      const response = await api.get('/api/projects');
       setProjects(response.data.data.projects);
     } catch (error) {
       console.error('Error fetching projects:', error);
@@ -39,7 +39,7 @@ const Dashboard = () => {
 
   const fetchTasks = async () => {
     try {
-      const response = await axios.get('/api/tasks');
+      const response = await api.get('/api/tasks');
       setTasks(response.data.data.tasks);
     } catch (error) {
       console.error('Error fetching tasks:', error);
@@ -56,7 +56,7 @@ const Dashboard = () => {
 
   const handleCreateProject = async (projectData) => {
     try {
-      const response = await axios.post('/api/projects', projectData);
+      const response = await api.post('/api/projects', projectData);
       setProjects([response.data.data.project, ...projects]);
       setShowCreateProject(false);
       toast.success('Project created successfully!');
@@ -68,7 +68,7 @@ const Dashboard = () => {
 
   const handleCreateTask = async (taskData) => {
     try {
-      const response = await axios.post(`/api/tasks/projects/${selectedProject._id}`, taskData);
+      const response = await api.post(`/api/tasks/projects/${selectedProject._id}`, taskData);
       setTasks([response.data.data.task, ...tasks]);
       setShowCreateTask(false);
       toast.success('Task created successfully!');
