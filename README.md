@@ -35,6 +35,13 @@ synergysphere/
 - MongoDB (local or cloud instance)
 - npm or yarn
 
+### For Team Members
+If you're joining an existing team, use the team setup guide:
+```bash
+node team-setup.js
+```
+Then follow the instructions in [TEAM_SETUP.md](./TEAM_SETUP.md)
+
 ### Quick Setup
 
 1. **Clone the repository**
