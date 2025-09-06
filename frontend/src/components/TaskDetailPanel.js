@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from '../utils/axiosConfig';
 import { useForm } from 'react-hook-form';
 import { format, isToday, isTomorrow, isPast } from 'date-fns';
 import { 
@@ -117,11 +118,17 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
     setIsEditing(false);
   };
 
-  const handleAddComment = () => {
-    if (newComment.trim()) {
-      // Add comment logic would go here
+  const handleAddComment = async () => {
+    if (!newComment.trim()) return;
+    try {
+      const response = await api.post(`/api/tasks/${task._id}/comments`, { content: newComment.trim() });
+      const updated = response.data.data.task;
       setNewComment('');
       setShowCommentForm(false);
+      // update local task immediately
+      if (onUpdate) onUpdate(task._id, {});
+    } catch (e) {
+      console.error('Add comment error', e);
     }
   };
 

@@ -9,6 +9,7 @@ import TaskDetailPanel from '../components/TaskDetailPanel';
 import CreateTaskModal from '../components/CreateTaskModal';
 import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectMembers from '../components/ProjectMembers';
+import Communication from '../components/Communication';
 import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
@@ -34,6 +35,21 @@ const ProjectView = () => {
     fetchProjects();
     fetchTasks();
     
+    const handler = async (e) => {
+      const { taskId, newStatus } = e.detail || {};
+      if (!taskId || !newStatus) return;
+      try {
+        const response = await api.put(`/api/tasks/${taskId}`, { status: newStatus });
+        const updatedTask = response.data.data.task;
+        setTasks(prev => prev.map(t => t._id === taskId ? updatedTask : t));
+        if (selectedTask && selectedTask._id === taskId) setSelectedTask(updatedTask);
+      } catch (error) {
+        console.error('Drag status update error:', error);
+        toast.error('Failed to move task');
+      }
+    };
+    window.addEventListener('task-status-change', handler);
+
     // Join project room for real-time updates
     if (projectId) {
       joinProject(projectId);
@@ -43,6 +59,7 @@ const ProjectView = () => {
       if (projectId) {
         leaveProject(projectId);
       }
+      window.removeEventListener('task-status-change', handler);
     };
   }, [projectId]);
 
@@ -230,7 +247,7 @@ const ProjectView = () => {
                 <div className="mb-6">
                   <div className="border-b border-gray-200">
                     <nav className="-mb-px flex space-x-8">
-                      {['tasks', 'members', 'settings'].map((tab) => (
+                      {['tasks', 'members', 'communication', 'settings'].map((tab) => (
                         <button
                           key={tab}
                           onClick={() => setActiveTab(tab)}
@@ -316,6 +333,13 @@ const ProjectView = () => {
                     project={project}
                     onProjectUpdate={handleProjectUpdate}
                     currentUser={user}
+                  />
+                )}
+
+                {activeTab === 'communication' && (
+                  <Communication
+                    projectId={projectId}
+                    project={project}
                   />
                 )}
 
