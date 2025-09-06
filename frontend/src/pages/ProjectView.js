@@ -10,6 +10,8 @@ import CreateTaskModal from '../components/CreateTaskModal';
 import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectMembers from '../components/ProjectMembers';
 import Communication from '../components/Communication';
+import MobileMenuButton from '../components/MobileMenuButton';
+import { useTheme } from '../contexts/ThemeContext';
 import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
 
@@ -29,6 +31,8 @@ const ProjectView = () => {
   const [view, setView] = useState('List');
   const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('tasks');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     fetchProject();
@@ -195,18 +199,36 @@ const ProjectView = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={`min-h-screen ${
+      isDark ? 'bg-neutral-900' : 'bg-neutral-50'
+    }`}>
       <div className="flex">
         {/* Sidebar */}
         <Sidebar 
           projects={projects}
           onProjectSelect={handleProjectSelect}
           onCreateProject={() => setShowCreateProject(true)}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
         />
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           {/* Header */}
+          <div className={`flex items-center justify-between p-4 border-b lg:hidden ${
+            isDark 
+              ? 'bg-neutral-900 border-neutral-800' 
+              : 'bg-white border-neutral-200'
+          }`}>
+            <MobileMenuButton 
+              isOpen={sidebarOpen} 
+              onToggle={() => setSidebarOpen(!sidebarOpen)} 
+            />
+            <h1 className={`text-lg font-semibold ${
+              isDark ? 'text-neutral-100' : 'text-neutral-900'
+            }`}>SynergySphere</h1>
+            <div className="w-10" /> {/* Spacer for centering */}
+          </div>
           <Header 
             user={user}
             onSearch={(query) => console.log('Search:', query)}

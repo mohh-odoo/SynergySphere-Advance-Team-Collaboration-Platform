@@ -8,6 +8,8 @@ import {
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./contexts/AuthContext";
 import { SocketProvider } from "./contexts/SocketContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { ColorSchemeProvider } from "./contexts/ColorSchemeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
@@ -17,9 +19,11 @@ import "./App.css";
 
 function App() {
   return (
-    <AuthProvider>
-      <SocketProvider>
-        <Router>
+    <ColorSchemeProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SocketProvider>
+            <Router>
           <div className="App">
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -81,9 +85,11 @@ function App() {
               }}
             />
           </div>
-        </Router>
-      </SocketProvider>
-    </AuthProvider>
+            </Router>
+          </SocketProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ColorSchemeProvider>
   );
 }
 

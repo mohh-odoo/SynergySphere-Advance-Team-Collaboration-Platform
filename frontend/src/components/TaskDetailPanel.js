@@ -16,11 +16,13 @@ import {
   Plus,
   Smile
 } from 'lucide-react';
+import CelebrationEffect from './CelebrationEffect';
 
 const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [showCommentForm, setShowCommentForm] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
   
   const {
     register,
@@ -135,21 +137,40 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
   const handleStatusToggle = () => {
     const newStatus = task.status === 'Completed' ? 'Open' : 'Completed';
     onUpdate(task._id, { status: newStatus });
+    
+    // Show celebration if marking as completed
+    if (newStatus === 'Completed') {
+      setShowCelebration(true);
+    }
+  };
+
+  const handleStatusChange = (newStatus) => {
+    onUpdate(task._id, { status: newStatus });
+    
+    // Show celebration if marking as completed
+    if (newStatus === 'Completed') {
+      setShowCelebration(true);
+    }
   };
 
   return (
-    <div className="w-96 bg-white border-l border-gray-200 flex flex-col h-full">
+    <>
+      <CelebrationEffect 
+        show={showCelebration} 
+        onComplete={() => setShowCelebration(false)} 
+      />
+      <div className="w-96 bg-white border-l border-gray-200 flex flex-col h-full shadow-lg">
       {/* Header */}
-      <div className="p-4 border-b border-gray-200">
+      <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-2">
             <button
               onClick={handleStatusToggle}
-              className="flex items-center space-x-2"
+              className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-green-50 hover:bg-green-100 text-green-700 transition-colors duration-200"
             >
               {getStatusIcon(task.status)}
               <span className="text-sm font-medium">
-                {task.status === 'Completed' ? 'Mark complete' : 'Mark incomplete'}
+                {task.status === 'Completed' ? 'Mark incomplete' : 'Mark complete'}
               </span>
             </button>
           </div>
@@ -181,6 +202,37 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
           </div>
         </div>
 
+        {/* Status and Priority Selectors */}
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">Status</label>
+            <select
+              value={task.status}
+              onChange={(e) => handleStatusChange(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+            >
+              <option value="Open">📋 Open</option>
+              <option value="InProgress">🔄 In Progress</option>
+              <option value="Completed">✅ Completed</option>
+              <option value="OnHold">⏸️ On Hold</option>
+              <option value="Cancelled">❌ Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-2">Priority</label>
+            <select
+              value={task.priority || 'Medium'}
+              onChange={(e) => onUpdate(task._id, { priority: e.target.value })}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+            >
+              <option value="Low">🟢 Low</option>
+              <option value="Medium">🟡 Medium</option>
+              <option value="High">🟠 High</option>
+              <option value="Critical">🔴 Critical</option>
+            </select>
+          </div>
+        </div>
+
         {/* Task Title */}
         {isEditing ? (
           <input
@@ -201,16 +253,16 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-50">
         {/* Assignee */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Assignee</label>
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <label className="block text-sm font-medium text-gray-700 mb-3">Assignee</label>
           {task.assignee ? (
             <div className="flex items-center space-x-3">
-              <div className="avatar bg-primary-600">
+              <div className="avatar bg-primary-600 shadow-md">
                 {getUserInitials(task.assignee.name)}
               </div>
-              <div>
+              <div className="flex-1">
                 <div className="text-sm font-medium text-gray-900">{task.assignee.name}</div>
                 <div className="text-xs text-gray-500">{task.assignee.email}</div>
               </div>
@@ -219,13 +271,13 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
               </span>
             </div>
           ) : (
-            <div className="text-sm text-gray-500">No assignee</div>
+            <div className="text-sm text-gray-500 italic">No assignee</div>
           )}
         </div>
 
         {/* Due Date */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Due date</label>
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <label className="block text-sm font-medium text-gray-700 mb-3">Due date</label>
           <div className={`flex items-center text-sm ${getDueDateColor(task.dueDate)}`}>
             <Calendar className="w-4 h-4 mr-2" />
             {formatDueDate(task.dueDate)}
@@ -233,52 +285,52 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
         </div>
 
         {/* Projects */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Projects</label>
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <label className="block text-sm font-medium text-gray-700 mb-3">Projects</label>
           <div className="flex flex-wrap gap-2">
             {task.project && (
-              <div className="flex items-center">
+              <div className="flex items-center bg-gray-100 rounded-lg px-3 py-2">
                 <div 
-                  className="w-3 h-3 rounded mr-2"
+                  className="w-3 h-3 rounded-full mr-2 shadow-sm"
                   style={{ backgroundColor: task.project.color }}
                 />
-                <span className="text-sm text-gray-600">{task.project.name}</span>
+                <span className="text-sm text-gray-700 font-medium">{task.project.name}</span>
               </div>
             )}
-            <button className="text-sm text-primary-600 hover:text-primary-700">
-              Add to projects
+            <button className="text-sm text-primary-600 hover:text-primary-700 font-medium">
+              + Add to projects
             </button>
           </div>
         </div>
 
         {/* Description */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <label className="block text-sm font-medium text-gray-700 mb-3">Description</label>
           {task.description ? (
-            <div className="text-sm text-gray-700 whitespace-pre-wrap">
+            <div className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
               {task.description}
             </div>
           ) : (
-            <div className="text-sm text-gray-500">No description</div>
+            <div className="text-sm text-gray-500 italic">No description</div>
           )}
         </div>
 
         {/* Subtasks */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Subtasks</label>
-          <button className="flex items-center text-sm text-gray-600 hover:text-gray-700">
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <label className="block text-sm font-medium text-gray-700 mb-3">Subtasks</label>
+          <button className="flex items-center text-sm text-primary-600 hover:text-primary-700 font-medium">
             <Plus className="w-4 h-4 mr-2" />
             Add subtask
           </button>
         </div>
 
         {/* Comments */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
+        <div className="bg-white rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-medium text-gray-700">Comments</h3>
             <div className="flex items-center space-x-2">
-              <button className="text-sm text-gray-500 hover:text-gray-700">All activity</button>
-              <button className="text-sm text-gray-500 hover:text-gray-700">↑↓ Oldest</button>
+              <button className="text-sm text-gray-500 hover:text-gray-700 font-medium">All activity</button>
+              <button className="text-sm text-gray-500 hover:text-gray-700 font-medium">↑↓ Oldest</button>
             </div>
           </div>
 
@@ -373,7 +425,8 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 

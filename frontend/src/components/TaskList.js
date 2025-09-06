@@ -12,13 +12,17 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { useTheme } from '../contexts/ThemeContext';
 
 const TaskList = ({ tasks, view, onTaskSelect }) => {
   const [expandedSections, setExpandedSections] = useState({
-    recentlyAssigned: true,
-    doToday: false,
-    thisWeek: false
+    Open: true,
+    InProgress: true,
+    Completed: false,
+    OnHold: false,
+    Cancelled: false
   });
+  const { isDark } = useTheme();
 
   const toggleSection = (section) => {
     setExpandedSections(prev => ({
@@ -37,35 +41,82 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
   };
 
   const getStatusBadge = (status) => {
-    const baseClasses = "status-badge";
-    switch (status) {
-      case 'Open':
-        return `${baseClasses} status-open`;
-      case 'InProgress':
-        return `${baseClasses} status-inprogress`;
-      case 'Completed':
-        return `${baseClasses} status-completed`;
-      case 'OnHold':
-        return `${baseClasses} status-onhold`;
-      case 'Cancelled':
-        return `${baseClasses} status-cancelled`;
-      default:
-        return `${baseClasses} status-open`;
+    const baseClasses = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium";
+    if (isDark) {
+      switch (status) {
+        case 'Open':
+          return `${baseClasses} bg-primary-900 text-primary-300 border border-primary-700`;
+        case 'InProgress':
+          return `${baseClasses} bg-warning-900 text-warning-300 border border-warning-700`;
+        case 'Completed':
+          return `${baseClasses} bg-success-900 text-success-300 border border-success-700`;
+        case 'OnHold':
+          return `${baseClasses} bg-neutral-700 text-neutral-300 border border-neutral-600`;
+        case 'Cancelled':
+          return `${baseClasses} bg-error-900 text-error-300 border border-error-700`;
+        default:
+          return `${baseClasses} bg-neutral-700 text-neutral-300 border border-neutral-600`;
+      }
+    } else {
+      switch (status) {
+        case 'Open':
+          return `${baseClasses} bg-primary-50 text-primary-700 border border-primary-200`;
+        case 'InProgress':
+          return `${baseClasses} bg-warning-50 text-warning-700 border border-warning-200`;
+        case 'Completed':
+          return `${baseClasses} bg-success-50 text-success-700 border border-success-200`;
+        case 'OnHold':
+          return `${baseClasses} bg-neutral-100 text-neutral-700 border border-neutral-200`;
+        case 'Cancelled':
+          return `${baseClasses} bg-error-50 text-error-700 border border-error-200`;
+        default:
+          return `${baseClasses} bg-neutral-100 text-neutral-700 border border-neutral-200`;
+      }
     }
   };
 
   const getPriorityColor = (priority) => {
+    if (isDark) {
+      switch (priority) {
+        case 'Critical':
+          return 'border-l-error-500 bg-gradient-to-r from-error-900/20 to-error-800/10 shadow-sm';
+        case 'High':
+          return 'border-l-warning-500 bg-gradient-to-r from-warning-900/20 to-warning-800/10 shadow-sm';
+        case 'Medium':
+          return 'border-l-primary-500 bg-gradient-to-r from-primary-900/20 to-primary-800/10 shadow-sm';
+        case 'Low':
+          return 'border-l-success-500 bg-gradient-to-r from-success-900/20 to-success-800/10 shadow-sm';
+        default:
+          return 'border-l-neutral-600 bg-gradient-to-r from-neutral-800/20 to-neutral-700/10 shadow-sm';
+      }
+    } else {
+      switch (priority) {
+        case 'Critical':
+          return 'border-l-error-500 bg-gradient-to-r from-error-50 to-error-25 shadow-sm';
+        case 'High':
+          return 'border-l-warning-500 bg-gradient-to-r from-warning-50 to-warning-25 shadow-sm';
+        case 'Medium':
+          return 'border-l-primary-500 bg-gradient-to-r from-primary-50 to-primary-25 shadow-sm';
+        case 'Low':
+          return 'border-l-success-500 bg-gradient-to-r from-success-50 to-success-25 shadow-sm';
+        default:
+          return 'border-l-neutral-300 bg-gradient-to-r from-neutral-50 to-neutral-25 shadow-sm';
+      }
+    }
+  };
+
+  const getPriorityIcon = (priority) => {
     switch (priority) {
       case 'Critical':
-        return 'priority-critical';
+        return '🔴';
       case 'High':
-        return 'priority-high';
+        return '🟠';
       case 'Medium':
-        return 'priority-medium';
+        return '🟡';
       case 'Low':
-        return 'priority-low';
+        return '🟢';
       default:
-        return 'priority-medium';
+        return '⚪';
     }
   };
 
@@ -103,27 +154,26 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
     return project?.color || '#8B5CF6';
   };
 
-  // Group tasks by sections
-  const recentlyAssignedTasks = tasks.filter(task => 
-    task.status !== 'Completed' && 
-    new Date(task.createdAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-  );
-
-  const doTodayTasks = tasks.filter(task => 
-    task.dueDate && isToday(new Date(task.dueDate)) && task.status !== 'Completed'
-  );
-
-  const thisWeekTasks = tasks.filter(task => 
-    task.dueDate && isThisWeek(new Date(task.dueDate)) && 
-    !isToday(new Date(task.dueDate)) && task.status !== 'Completed'
-  );
+  // Group tasks by status
+  const statusGroups = {
+    Open: tasks.filter(task => task.status === 'Open'),
+    InProgress: tasks.filter(task => task.status === 'InProgress'),
+    Completed: tasks.filter(task => task.status === 'Completed'),
+    OnHold: tasks.filter(task => task.status === 'OnHold'),
+    Cancelled: tasks.filter(task => task.status === 'Cancelled')
+  };
 
   const TaskItem = ({ task }) => (
     <div 
-      className="task-item cursor-pointer"
+      className={`task-item cursor-pointer border-l-4 ${getPriorityColor(task.priority)} hover:shadow-md transition-all duration-200 rounded-r-lg mb-2 mx-2`}
       onClick={() => onTaskSelect(task)}
     >
-      <div className="flex items-center w-full">
+      <div className="flex items-center w-full p-4">
+        {/* Priority Icon */}
+        <div className="flex-shrink-0 mr-3">
+          <span className="text-sm">{getPriorityIcon(task.priority)}</span>
+        </div>
+
         {/* Checkbox */}
         <div className="flex-shrink-0 mr-3">
           {getStatusIcon(task.status)}
@@ -220,10 +270,27 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="grid grid-cols-4 gap-6">
           {Object.keys(columns).map((status) => (
-            <div key={status} className="bg-white rounded-lg border border-gray-200 p-4">
+            <div key={status} className={`rounded-lg border p-4 shadow-sm ${
+              isDark 
+                ? 'bg-neutral-900 border-neutral-800' 
+                : 'bg-white border-neutral-200'
+            }`}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-medium text-gray-900">{status}</h3>
-                <span className="text-sm text-gray-500">
+                <div className="flex items-center space-x-2">
+                  <span className={`status-badge ${getStatusBadge(status)}`}>
+                    {status}
+                  </span>
+                  {status === 'Completed' && columns[status].length > 0 && (
+                    <span className={`text-xs ${
+                      isDark ? 'text-success-400' : 'text-success-600'
+                    }`}>🎉</span>
+                  )}
+                </div>
+                <span className={`text-sm font-medium px-2 py-1 rounded-full ${
+                  isDark 
+                    ? 'bg-neutral-800 text-neutral-300' 
+                    : 'bg-neutral-100 text-neutral-600'
+                }`}>
                   {columns[status].length}
                 </span>
               </div>
@@ -237,16 +304,19 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
                             ref={dragProvided.innerRef}
                             {...dragProvided.draggableProps}
                             {...dragProvided.dragHandleProps}
-                            className="bg-gray-50 rounded-md p-3 cursor-move"
+                            className={`rounded-lg p-3 cursor-move border-l-4 ${getPriorityColor(task.priority)} hover:shadow-md transition-all duration-200`}
                             onClick={() => onTaskSelect(task)}
                           >
-                            <h4 className="text-sm font-medium text-gray-900">{task.title}</h4>
+                            <div className="flex items-center space-x-2 mb-2">
+                              <span className="text-sm">{getPriorityIcon(task.priority)}</span>
+                              <h4 className="text-sm font-medium text-gray-900 truncate">{task.title}</h4>
+                            </div>
                             {task.assignee && (
-                              <div className="mt-2 flex items-center">
+                              <div className="flex items-center">
                                 <div className="avatar avatar-sm bg-primary-600">
                                   {getUserInitials(task.assignee.name)}
                                 </div>
-                                <span className="ml-2 text-xs text-gray-600">{task.assignee.name}</span>
+                                <span className="ml-2 text-xs text-gray-600 truncate">{task.assignee.name}</span>
                               </div>
                             )}
                           </div>
@@ -265,118 +335,92 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200">
-      {/* Recently Assigned */}
-      <div className="border-b border-gray-100">
-        <button
-          onClick={() => toggleSection('recentlyAssigned')}
-          className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
-        >
-          <h3 className="font-medium text-gray-900">Recently assigned</h3>
-          <div className="flex items-center">
-            <span className="text-sm text-gray-500 mr-2">
-              {recentlyAssignedTasks.length}
-            </span>
-            {expandedSections.recentlyAssigned ? (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-gray-400" />
-            )}
-          </div>
-        </button>
-        
-        {expandedSections.recentlyAssigned && (
-          <div>
-            {recentlyAssignedTasks.length > 0 ? (
-              recentlyAssignedTasks.map(task => (
-                <TaskItem key={task._id} task={task} />
-              ))
-            ) : (
-              <div className="px-4 py-8 text-center text-gray-500">
-                <Clock className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                <p>No recently assigned tasks</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Do Today */}
-      <div className="border-b border-gray-100">
-        <button
-          onClick={() => toggleSection('doToday')}
-          className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
-        >
-          <h3 className="font-medium text-gray-900">Do today</h3>
-          <div className="flex items-center">
-            <span className="text-sm text-gray-500 mr-2">
-              {doTodayTasks.length}
-            </span>
-            {expandedSections.doToday ? (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-gray-400" />
-            )}
-          </div>
-        </button>
-        
-        {expandedSections.doToday && (
-          <div>
-            {doTodayTasks.length > 0 ? (
-              doTodayTasks.map(task => (
-                <TaskItem key={task._id} task={task} />
-              ))
-            ) : (
-              <div className="px-4 py-8 text-center text-gray-500">
-                <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                <p>No tasks due today</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* This Week */}
-      <div>
-        <button
-          onClick={() => toggleSection('thisWeek')}
-          className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
-        >
-          <h3 className="font-medium text-gray-900">This week</h3>
-          <div className="flex items-center">
-            <span className="text-sm text-gray-500 mr-2">
-              {thisWeekTasks.length}
-            </span>
-            {expandedSections.thisWeek ? (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-gray-400" />
-            )}
-          </div>
-        </button>
-        
-        {expandedSections.thisWeek && (
-          <div>
-            {thisWeekTasks.length > 0 ? (
-              thisWeekTasks.map(task => (
-                <TaskItem key={task._id} task={task} />
-              ))
-            ) : (
-              <div className="px-4 py-8 text-center text-gray-500">
-                <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                <p>No tasks due this week</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+    <div className={`rounded-lg border ${
+      isDark 
+        ? 'bg-neutral-900 border-neutral-800' 
+        : 'bg-white border-neutral-200'
+    }`}>
+      {/* Status-based sections */}
+      {Object.entries(statusGroups).map(([status, statusTasks], index) => (
+        <div key={status} className={index < Object.keys(statusGroups).length - 1 ? `border-b ${isDark ? 'border-neutral-800' : 'border-neutral-100'}` : ""}>
+          <button
+            onClick={() => toggleSection(status)}
+            className={`w-full px-6 py-4 text-left flex items-center justify-between transition-all duration-200 group ${
+              isDark 
+                ? 'hover:bg-neutral-800' 
+                : 'hover:bg-neutral-50'
+            }`}
+          >
+            <div className="flex items-center space-x-3">
+              <span className={`status-badge ${getStatusBadge(status)}`}>
+                {status}
+              </span>
+              {status === 'Completed' && statusTasks.length > 0 && (
+                <span className={`text-xs font-medium ${
+                  isDark ? 'text-success-400' : 'text-success-600'
+                }`}>🎉 {statusTasks.length} completed!</span>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className={`text-sm font-medium ${
+                isDark ? 'text-neutral-400' : 'text-neutral-500'
+              }`}>
+                {statusTasks.length}
+              </span>
+              {expandedSections[status] ? (
+                <ChevronDown className={`w-4 h-4 transition-colors ${
+                  isDark 
+                    ? 'text-neutral-400 group-hover:text-neutral-300' 
+                    : 'text-neutral-400 group-hover:text-neutral-600'
+                }`} />
+              ) : (
+                <ChevronRight className={`w-4 h-4 transition-colors ${
+                  isDark 
+                    ? 'text-neutral-400 group-hover:text-neutral-300' 
+                    : 'text-neutral-400 group-hover:text-neutral-600'
+                }`} />
+              )}
+            </div>
+          </button>
+          
+          {expandedSections[status] && (
+            <div>
+              {statusTasks.length > 0 ? (
+                statusTasks.map(task => (
+                  <TaskItem key={task._id} task={task} />
+                ))
+              ) : (
+                <div className={`px-6 py-12 text-center ${
+                  isDark ? 'text-neutral-400' : 'text-neutral-500'
+                }`}>
+                  <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                    isDark ? 'bg-neutral-800' : 'bg-neutral-100'
+                  }`}>
+                    <Clock className={`w-8 h-8 ${
+                      isDark ? 'text-neutral-500' : 'text-neutral-400'
+                    }`} />
+                  </div>
+                  <p className="text-sm font-medium">No {status.toLowerCase()} tasks</p>
+                  <p className={`text-xs mt-1 ${
+                    isDark ? 'text-neutral-500' : 'text-neutral-400'
+                  }`}>Tasks will appear here when created</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
 
       {/* Add Task Input */}
-      <div className="px-4 py-3 border-t border-gray-100">
+      <div className={`px-4 py-3 border-t ${
+        isDark ? 'border-neutral-800' : 'border-neutral-100'
+      }`}>
         <input
           type="text"
           placeholder="Add task..."
-          className="w-full text-sm text-gray-500 bg-transparent border-none outline-none"
+          className={`w-full text-sm bg-transparent border-none outline-none ${
+            isDark ? 'text-neutral-400 placeholder-neutral-500' : 'text-neutral-500 placeholder-neutral-400'
+          }`}
         />
       </div>
     </div>
