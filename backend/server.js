@@ -12,6 +12,10 @@ const userRoutes = require("./routes/users");
 const noteRoutes = require("./routes/notes");
 const draftCommentRoutes = require("./routes/draftComments");
 
+// Import notification service and scheduler
+const NotificationService = require('./services/notificationService');
+const Scheduler = require('./services/scheduler');
+
 const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -37,6 +41,10 @@ mongoose
   .then(() => console.log("MongoDB connected successfully"))
   .catch((err) => console.error("MongoDB connection error:", err));
 
+// Initialize notification service and scheduler
+const notificationService = new NotificationService(io);
+const scheduler = new Scheduler(io);
+
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
@@ -44,6 +52,7 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/draft-comments", draftCommentRoutes);
+app.use("/api/notifications", require("./routes/notifications"));
 
 // Socket.io for real-time communication
 io.on("connection", (socket) => {
@@ -68,6 +77,12 @@ io.on("connection", (socket) => {
       console.log("Socket authentication failed:", err.message);
       next(new Error("Authentication error: Invalid token"));
     }
+  });
+
+  // Join user room for notifications
+  socket.on("join-user-room", () => {
+    socket.join(`user-${socket.userId}`);
+    console.log(`User ${socket.userId} joined their notification room`);
   });
 
   // Join project room
@@ -187,8 +202,12 @@ io.on("connection", (socket) => {
   });
 });
 
-// Make io accessible to routes
+// Make io and notification service accessible to routes
 app.set("io", io);
+app.set("notificationService", notificationService);
+
+// Start scheduler
+scheduler.start();
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {
@@ -218,4 +237,21 @@ const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received, shutting down gracefully');
+  scheduler.stop();
+  server.close(() => {
+    console.log('Process terminated');
+  });
+});
+
+process.on('SIGINT', () => {
+  console.log('SIGINT received, shutting down gracefully');
+  scheduler.stop();
+  server.close(() => {
+    console.log('Process terminated');
+  });
 });

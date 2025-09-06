@@ -2,6 +2,7 @@ const express = require("express");
 const { body, validationResult } = require("express-validator");
 const Task = require("../models/Task");
 const Project = require("../models/Project");
+const User = require("../models/User");
 const auth = require("../middleware/auth");
 
 const router = express.Router();
@@ -205,6 +206,11 @@ router.post(
         { path: "creator", select: "name email avatar" },
       ]);
 
+      // Send notification for task creation
+      const notificationService = req.app.get('notificationService');
+      const creator = await User.findById(req.user.userId);
+      await notificationService.notifyTaskCreated(task, creator);
+
       // Emit real-time update
       const io = req.app.get("io");
       io.to(projectId).emit("task-created", task);
@@ -373,6 +379,32 @@ router.put(
         { path: "creator", select: "name email avatar" },
         { path: "comments.author", select: "name email avatar" },
       ]);
+
+      // Send notifications for task updates
+      const notificationService = req.app.get('notificationService');
+      const updatedBy = await User.findById(req.user.userId);
+      
+      // Check for assignment change
+      if (req.body.assignee && req.body.assignee !== task.assignee?.toString()) {
+        const newAssignee = await User.findById(req.body.assignee);
+        if (newAssignee) {
+          await notificationService.notifyTaskAssigned(task, newAssignee, updatedBy);
+        }
+      }
+      
+      // Check for status change to completed
+      if (req.body.status === 'Completed' && task.status !== 'Completed') {
+        await notificationService.notifyTaskCompleted(task, updatedBy);
+      }
+      
+      // Notify about general updates
+      const changes = Object.keys(req.body).filter(key => 
+        req.body[key] !== undefined && 
+        req.body[key] !== task[key]?.toString()
+      );
+      if (changes.length > 0) {
+        await notificationService.notifyTaskUpdated(task, updatedBy, changes);
+      }
 
       // Emit real-time update
       const io = req.app.get("io");

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
+import NotificationCenter from "./NotificationCenter";
 import {
   Search,
   HelpCircle,
@@ -103,9 +104,7 @@ const Header = ({ user, onSearch }) => {
           </button>
 
           {/* Notifications */}
-          <button className="p-2 text-gray-300 hover:text-white transition-colors">
-            <Bell className="w-5 h-5" />
-          </button>
+          <NotificationCenter />
 
           {/* User Menu */}
           <div className="relative" ref={userMenuRef}>

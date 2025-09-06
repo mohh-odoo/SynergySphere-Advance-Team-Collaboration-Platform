@@ -10,6 +10,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { SocketProvider } from "./contexts/SocketContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ColorSchemeProvider } from "./contexts/ColorSchemeContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
@@ -23,7 +24,8 @@ function App() {
       <ThemeProvider>
         <AuthProvider>
           <SocketProvider>
-            <Router>
+            <NotificationProvider>
+              <Router>
           <div className="App">
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -85,7 +87,8 @@ function App() {
               }}
             />
           </div>
-            </Router>
+              </Router>
+            </NotificationProvider>
           </SocketProvider>
         </AuthProvider>
       </ThemeProvider>

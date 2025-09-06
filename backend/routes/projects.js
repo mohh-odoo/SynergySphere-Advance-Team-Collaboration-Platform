@@ -111,6 +111,21 @@ router.post('/', [
       { path: 'members.user', select: 'name email avatar' }
     ]);
 
+    // Send notification for project creation
+    const notificationService = req.app.get('notificationService');
+    const creator = await User.findById(req.user.userId);
+    await notificationService.notifyProjectCreated(project, creator);
+
+    // Send notifications to initial members
+    if (initialMembers && Array.isArray(initialMembers)) {
+      for (const member of initialMembers) {
+        const memberUser = await User.findById(member.userId);
+        if (memberUser && member.userId !== req.user.userId) {
+          await notificationService.notifyProjectMemberAdded(project, memberUser, creator);
+        }
+      }
+    }
+
     res.status(201).json({
       success: true,
       message: 'Project created successfully',
@@ -348,6 +363,11 @@ router.post('/:id/members', [
       { path: 'owner', select: 'name email avatar' },
       { path: 'members.user', select: 'name email avatar' }
     ]);
+
+    // Send notification to the new member
+    const notificationService = req.app.get('notificationService');
+    const addedBy = await User.findById(req.user.userId);
+    await notificationService.notifyProjectMemberAdded(project, user, addedBy);
 
     // Emit real-time update
     const io = req.app.get('io');
@@ -616,6 +636,10 @@ router.post('/:id/messages', [
       { path: 'sender', select: 'name email avatar' },
       { path: 'replyTo', select: 'content senderName' }
     ]);
+
+    // Send notification for new message
+    const notificationService = req.app.get('notificationService');
+    await notificationService.notifyNewMessage(message, user, project);
 
     // Emit real-time update
     const io = req.app.get('io');
