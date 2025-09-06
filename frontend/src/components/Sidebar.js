@@ -12,17 +12,21 @@ import {
   ChevronRight,
   Star,
   X,
-  Menu,
   FolderOpen,
   TrendingUp,
   Users,
-  Settings,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import ThemeToggle from "./ThemeToggle";
 import ColorSchemeSelector from "./ColorSchemeSelector";
 
-const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, onClose }) => {
+const Sidebar = ({
+  projects,
+  onProjectSelect,
+  onCreateProject,
+  isOpen = true,
+  onClose,
+}) => {
   const [expandedSections, setExpandedSections] = useState({
     insights: true,
     projects: true,
@@ -40,7 +44,7 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
   };
 
   const sidebarItems = [
-    { id: "home", label: "Dashboard", icon: Home, path: "/dashboard" },
+    { id: "home", label: "Home", icon: Home, path: "/home" },
     { id: "tasks", label: "My Tasks", icon: CheckSquare, path: "/dashboard" },
     { id: "inbox", label: "Inbox", icon: Inbox, path: "/inbox" },
   ];
@@ -65,34 +69,39 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
   // Click outside to close sidebar
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(event.target) && isOpen && onClose) {
+      if (
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target) &&
+        isOpen &&
+        onClose
+      ) {
         onClose();
       }
     };
 
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isOpen, onClose]);
 
   // Close sidebar on escape key
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === 'Escape' && isOpen && onClose) {
+      if (event.key === "Escape" && isOpen && onClose) {
         onClose();
       }
     };
 
     if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
+      document.addEventListener("keydown", handleEscape);
     }
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [isOpen, onClose]);
 
@@ -102,33 +111,39 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
       {isOpen && onClose && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden" />
       )}
-      
+
       {/* Sidebar */}
-      <div 
+      <div
         ref={sidebarRef}
         className={`fixed lg:sticky top-0 left-0 z-50 w-72 flex flex-col h-screen shadow-2xl transform transition-transform duration-300 ease-in-out ${
-          isDark 
-            ? 'bg-neutral-900 border-r border-neutral-800' 
-            : 'bg-white border-r border-neutral-200'
-        } ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0`}
+          isDark
+            ? "bg-neutral-900 border-r border-neutral-800"
+            : "bg-white border-r border-neutral-200"
+        } ${isOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
         {/* Header with Close Button */}
-        <div className={`flex items-center justify-between p-4 border-b ${
-          isDark ? 'border-neutral-800' : 'border-neutral-200'
-        }`}>
+        <div
+          className={`flex items-center justify-between p-4 border-b ${
+            isDark ? "border-neutral-800" : "border-neutral-200"
+          }`}
+        >
           <div className="flex items-center space-x-3">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-              isDark 
-                ? 'bg-gradient-to-r from-primary-600 to-secondary-600' 
-                : 'bg-gradient-to-r from-primary-500 to-secondary-500'
-            }`}>
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                isDark
+                  ? "bg-gradient-to-r from-primary-600 to-secondary-600"
+                  : "bg-gradient-to-r from-primary-500 to-secondary-500"
+              }`}
+            >
               <span className="text-white font-bold text-sm">S</span>
             </div>
-            <h2 className={`text-lg font-semibold ${
-              isDark ? 'text-neutral-100' : 'text-neutral-900'
-            }`}>SynergySphere</h2>
+            <h2
+              className={`text-lg font-semibold ${
+                isDark ? "text-neutral-100" : "text-neutral-900"
+              }`}
+            >
+              SynergySphere
+            </h2>
           </div>
           <div className="flex items-center space-x-2">
             <ColorSchemeSelector />
@@ -137,9 +152,9 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
               <button
                 onClick={onClose}
                 className={`p-2 rounded-lg transition-colors duration-200 lg:hidden ${
-                  isDark 
-                    ? 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800' 
-                    : 'text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100'
+                  isDark
+                    ? "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800"
+                    : "text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <X className="w-5 h-5" />
@@ -154,8 +169,8 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
             onClick={onCreateProject}
             className={`w-full font-medium py-3 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105 ${
               isDark
-                ? 'bg-gradient-to-r from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white'
-                : 'bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white'
+                ? "bg-gradient-to-r from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white"
+                : "bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white"
             }`}
           >
             <Plus className="w-5 h-5" />
@@ -179,8 +194,8 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
                         ? "bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg"
                         : "bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-lg"
                       : isDark
-                        ? "text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100 hover:shadow-md"
-                        : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 hover:shadow-md"
+                      ? "text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100 hover:shadow-md"
+                      : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 hover:shadow-md"
                   }`}
                 >
                   <Icon className="w-5 h-5 mr-3" />
@@ -196,8 +211,8 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
               onClick={() => toggleSection("insights")}
               className={`flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 ${
                 isDark
-                  ? 'text-neutral-300 hover:text-neutral-100 hover:bg-neutral-800'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  ? "text-neutral-300 hover:text-neutral-100 hover:bg-neutral-800"
+                  : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
               }`}
             >
               <span className="flex items-center">
@@ -222,8 +237,8 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
                       key={item.id}
                       className={`w-full text-left flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                         isDark
-                          ? 'text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200'
-                          : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700'
+                          ? "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
+                          : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                       }`}
                     >
                       <Icon className="w-4 h-4 mr-3" />
@@ -241,8 +256,8 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
               onClick={() => toggleSection("projects")}
               className={`flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 ${
                 isDark
-                  ? 'text-neutral-300 hover:text-neutral-100 hover:bg-neutral-800'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                  ? "text-neutral-300 hover:text-neutral-100 hover:bg-neutral-800"
+                  : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
               }`}
             >
               <span className="flex items-center">
@@ -250,11 +265,13 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
                 Projects
               </span>
               <div className="flex items-center gap-2">
-                <span className={`text-xs px-2 py-1 rounded-full ${
-                  isDark 
-                    ? 'bg-neutral-700 text-neutral-300' 
-                    : 'bg-neutral-200 text-neutral-600'
-                }`}>
+                <span
+                  className={`text-xs px-2 py-1 rounded-full ${
+                    isDark
+                      ? "bg-neutral-700 text-neutral-300"
+                      : "bg-neutral-200 text-neutral-600"
+                  }`}
+                >
                   {projects.length}
                 </span>
                 {expandedSections.projects ? (
@@ -281,13 +298,13 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
                             ? "bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg"
                             : "bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-lg"
                           : isDark
-                            ? "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
-                            : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
+                          ? "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
+                          : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                       }`}
                     >
-                      <div 
+                      <div
                         className="w-3 h-3 rounded-full mr-3 flex-shrink-0 shadow-sm"
-                        style={{ backgroundColor: project.color || '#3b82f6' }}
+                        style={{ backgroundColor: project.color || "#3b82f6" }}
                       />
                       <span className="truncate flex-1">{project.name}</span>
                       {project.isFavorite && (
@@ -298,9 +315,11 @@ const Sidebar = ({ projects, onProjectSelect, onCreateProject, isOpen = true, on
                 })}
 
                 {projects.length === 0 && (
-                  <div className={`px-4 py-3 text-sm text-center italic ${
-                    isDark ? 'text-neutral-500' : 'text-neutral-400'
-                  }`}>
+                  <div
+                    className={`px-4 py-3 text-sm text-center italic ${
+                      isDark ? "text-neutral-500" : "text-neutral-400"
+                    }`}
+                  >
                     No projects yet
                   </div>
                 )}
