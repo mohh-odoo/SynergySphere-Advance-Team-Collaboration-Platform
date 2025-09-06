@@ -276,7 +276,7 @@ const Communication = ({ projectId, project }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 h-96 flex items-center justify-center">
+      <div className="bg-white rounded-lg border border-gray-200 h-[600px] flex items-center justify-center">
         <div className="loading-spinner"></div>
       </div>
     );
@@ -284,7 +284,7 @@ const Communication = ({ projectId, project }) => {
 
   if (!isTeamMember) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 h-96 flex items-center justify-center">
+      <div className="bg-white rounded-lg border border-gray-200 h-[600px] flex items-center justify-center">
         <div className="text-center">
           <svg className="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -297,7 +297,7 @@ const Communication = ({ projectId, project }) => {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 h-96 flex flex-col">
+    <div className="bg-white rounded-lg border border-gray-200 h-[600px] flex flex-col">
       {/* Chat Header */}
       <div className="border-b border-gray-200 p-4">
         <div className="flex items-center justify-between">
@@ -331,48 +331,64 @@ const Communication = ({ projectId, project }) => {
             </div>
           </div>
         ) : (
-          messages.map((message) => (
-            <div
-              key={message._id}
-              className={`flex ${message.senderId === user._id ? 'justify-end' : 'justify-start'}`}
-            >
-              <div className={`flex max-w-xs lg:max-w-md ${message.senderId === user._id ? 'flex-row-reverse' : 'flex-row'}`}>
-                {/* Avatar */}
-                <div className={`flex-shrink-0 ${message.senderId === user._id ? 'ml-3' : 'mr-3'}`}>
-                  <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
-                    {message.senderAvatar ? (
-                      <img
-                        src={message.senderAvatar}
-                        alt={message.senderName}
-                        className="w-8 h-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-white text-sm font-medium">
-                        {message.senderName?.charAt(0)?.toUpperCase()}
-                      </span>
-                    )}
+          messages.map((message) => {
+            // Check if message is from current user - handle both possible field structures
+            const isOwnMessage = message.sender?._id === user._id || 
+                                message.senderId === user._id ||
+                                message.sender === user._id;
+            
+            // Debug logging to help identify message structure
+            console.log('Message debug:', {
+              messageId: message._id,
+              sender: message.sender,
+              senderId: message.senderId,
+              currentUserId: user._id,
+              isOwnMessage: isOwnMessage
+            });
+            
+            return (
+              <div
+                key={message._id}
+                className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
+              >
+                <div className={`flex max-w-xs lg:max-w-md ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}>
+                  {/* Avatar */}
+                  <div className={`flex-shrink-0 ${isOwnMessage ? 'ml-3' : 'mr-3'}`}>
+                    <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
+                      {message.senderAvatar ? (
+                        <img
+                          src={message.senderAvatar}
+                          alt={message.senderName}
+                          className="w-8 h-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-white text-sm font-medium">
+                          {message.senderName?.charAt(0)?.toUpperCase()}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {/* Message Content */}
-                <div className={`flex flex-col ${message.senderId === user._id ? 'items-end' : 'items-start'}`}>
-                  <div
-                    className={`px-4 py-2 rounded-lg ${
-                      message.senderId === user._id
-                        ? 'bg-primary-500 text-white'
-                        : 'bg-gray-100 text-gray-900'
-                    }`}
-                  >
-                    <p className="text-sm">{message.content}</p>
-                  </div>
-                  <div className="mt-1 flex items-center space-x-2">
-                    <span className="text-xs text-gray-500">{message.senderName}</span>
-                    <span className="text-xs text-gray-400">{formatTime(message.createdAt)}</span>
+                  {/* Message Content */}
+                  <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`px-4 py-2 rounded-lg ${
+                        isOwnMessage
+                          ? 'bg-primary-500 text-white'
+                          : 'bg-gray-100 text-gray-900'
+                      }`}
+                    >
+                      <p className="text-sm">{message.content}</p>
+                    </div>
+                    <div className="mt-1 flex items-center space-x-2">
+                      <span className="text-xs text-gray-500">{message.senderName}</span>
+                      <span className="text-xs text-gray-400">{formatTime(message.createdAt)}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
         <div ref={messagesEndRef} />
       </div>

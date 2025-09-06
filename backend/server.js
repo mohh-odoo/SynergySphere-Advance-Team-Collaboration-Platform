@@ -81,7 +81,7 @@ io.on('connection', (socket) => {
   socket.on('join-project-chat', async (data) => {
     try {
       console.log('Join project chat request:', data);
-      const { projectId, userId, token } = data;
+      const { projectId, userId } = data;
       
       // Verify user is a team member using the same logic as API endpoints
       const project = await Project.findOne({
