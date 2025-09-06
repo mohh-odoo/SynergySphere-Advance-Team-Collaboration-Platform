@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -32,12 +33,38 @@ const Home = () => {
     return saved ? JSON.parse(saved) : [];
   });
   const [isDragOver, setIsDragOver] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState({
+    projects: [],
+    tasks: [],
+    totalResults: 0,
+  });
+  const [isSearching, setIsSearching] = useState(false);
 
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchProjects();
     fetchTasks();
+  }, []);
+
+  // Keyboard shortcut for search (Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "k") {
+        event.preventDefault();
+        const searchInput = document.querySelector(
+          'input[placeholder="Search"]'
+        );
+        if (searchInput) {
+          searchInput.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const fetchProjects = async () => {
@@ -60,6 +87,64 @@ const Home = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleProjectClick = (project) => {
+    navigate(`/project/${project._id}`);
+  };
+
+  const handleSearch = async (query) => {
+    if (!query.trim()) {
+      setSearchQuery("");
+      setSearchResults({ projects: [], tasks: [], totalResults: 0 });
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    setSearchQuery(query);
+
+    try {
+      // Search projects
+      const projectResults = projects.filter(
+        (project) =>
+          project.name.toLowerCase().includes(query.toLowerCase()) ||
+          project.description?.toLowerCase().includes(query.toLowerCase())
+      );
+
+      // Search tasks
+      const taskResults = tasks.filter(
+        (task) =>
+          task.title.toLowerCase().includes(query.toLowerCase()) ||
+          task.description?.toLowerCase().includes(query.toLowerCase()) ||
+          task.status.toLowerCase().includes(query.toLowerCase())
+      );
+
+      setSearchResults({
+        projects: projectResults,
+        tasks: taskResults,
+        totalResults: projectResults.length + taskResults.length,
+      });
+
+      if (projectResults.length === 0 && taskResults.length === 0) {
+        toast.info("No results found for your search");
+      } else {
+        toast.success(
+          `Found ${projectResults.length + taskResults.length} results`
+        );
+      }
+    } catch (error) {
+      console.error("Search error:", error);
+      toast.error("Search failed");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    setSearchResults({ projects: [], tasks: [], totalResults: 0 });
+    setIsSearching(false);
   };
 
   const handleCreateProject = async (projectData) => {
@@ -246,6 +331,7 @@ const Home = () => {
             key={widget.id}
             projects={projects}
             onCreateProject={() => setShowCreateProject(true)}
+            onProjectClick={handleProjectClick}
             {...commonProps}
           />
         );
@@ -293,8 +379,129 @@ const Home = () => {
           {/* Header */}
           <Header
             user={user}
-            onSearch={(query) => console.log("Search:", query)}
+            onSearch={handleSearch}
+            searchQuery={searchQuery}
+            isSearching={isSearching}
           />
+
+          {/* Search Results */}
+          {searchQuery && (
+            <div className="bg-white border-b border-gray-200 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">
+                  Search Results for "{searchQuery}"
+                </h2>
+                <button
+                  onClick={clearSearch}
+                  className="text-gray-500 hover:text-gray-700 text-sm"
+                >
+                  Clear Search
+                </button>
+              </div>
+
+              {isSearching ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                  <span className="ml-2 text-gray-600">Searching...</span>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Project Results */}
+                  {searchResults.projects.length > 0 && (
+                    <div>
+                      <h3 className="text-md font-medium text-gray-700 mb-2">
+                        Projects ({searchResults.projects.length})
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {searchResults.projects.map((project) => (
+                          <div
+                            key={project._id}
+                            onClick={() => handleProjectClick(project)}
+                            className="p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center gap-2 mb-2">
+                              <div
+                                className="w-3 h-3 rounded-full"
+                                style={{
+                                  backgroundColor: project.color || "#3b82f6",
+                                }}
+                              ></div>
+                              <h4 className="font-medium text-gray-900 truncate">
+                                {project.name}
+                              </h4>
+                            </div>
+                            {project.description && (
+                              <p className="text-sm text-gray-600 line-clamp-2">
+                                {project.description}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Task Results */}
+                  {searchResults.tasks.length > 0 && (
+                    <div>
+                      <h3 className="text-md font-medium text-gray-700 mb-2">
+                        Tasks ({searchResults.tasks.length})
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {searchResults.tasks.map((task) => (
+                          <div
+                            key={task._id}
+                            className="p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                          >
+                            <h4 className="font-medium text-gray-900 mb-1">
+                              {task.title}
+                            </h4>
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <span
+                                className={`px-2 py-1 rounded-full text-xs ${
+                                  task.status === "completed"
+                                    ? "bg-green-100 text-green-800"
+                                    : task.status === "in-progress"
+                                    ? "bg-blue-100 text-blue-800"
+                                    : "bg-gray-100 text-gray-800"
+                                }`}
+                              >
+                                {task.status}
+                              </span>
+                              {task.dueDate && (
+                                <span>
+                                  Due:{" "}
+                                  {new Date(task.dueDate).toLocaleDateString()}
+                                </span>
+                              )}
+                            </div>
+                            {task.description && (
+                              <p className="text-sm text-gray-600 mt-2 line-clamp-2">
+                                {task.description}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* No Results */}
+                  {searchResults.totalResults === 0 && !isSearching && (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500">
+                        No results found for "{searchQuery}"
+                      </p>
+                      <p className="text-sm text-gray-400 mt-1">
+                        Try searching for project names, task titles, or
+                        descriptions
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Home Content */}
           <div
@@ -463,6 +670,7 @@ const Home = () => {
                   <ProjectsWidget
                     projects={projects}
                     onCreateProject={() => setShowCreateProject(true)}
+                    onProjectClick={handleProjectClick}
                     textColors={getTextColorClass()}
                     cardBackground={getCardBackgroundClass()}
                     selectedBackground={selectedBackground}

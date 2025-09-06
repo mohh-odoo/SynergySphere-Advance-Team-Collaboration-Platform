@@ -4,6 +4,7 @@ import { Plus, MoreVertical, ChevronDown } from "lucide-react";
 const ProjectsWidget = ({
   projects,
   onCreateProject,
+  onProjectClick,
   textColors,
   cardBackground,
   selectedBackground,
@@ -69,9 +70,10 @@ const ProjectsWidget = ({
       {/* Project List */}
       <div className="space-y-3">
         {projects.slice(0, 3).map((project) => (
-          <div
+          <button
             key={project._id}
-            className={`flex items-center gap-3 p-3 rounded-md transition-colors ${
+            onClick={() => onProjectClick && onProjectClick(project)}
+            className={`w-full flex items-center gap-3 p-3 rounded-md transition-colors text-left ${
               selectedBackground === "dark"
                 ? "hover:bg-gray-600"
                 : "hover:bg-gray-50"
@@ -87,7 +89,7 @@ const ProjectsWidget = ({
                 {project.name}
               </p>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     </div>

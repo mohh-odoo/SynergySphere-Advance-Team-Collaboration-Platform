@@ -7,14 +7,14 @@ import {
   Bell,
   ChevronDown,
   Menu,
-    Clock,
+  Clock,
   ChevronLeft,
   ChevronRight,
   Home,
 } from "lucide-react";
 
-const Header = ({ user, onSearch }) => {
-  const [searchQuery, setSearchQuery] = useState("");
+const Header = ({ user, onSearch, searchQuery = "", isSearching = false }) => {
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef(null);
   const { logout } = useAuth();
@@ -34,8 +34,17 @@ const Header = ({ user, onSearch }) => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    onSearch(searchQuery);
+    onSearch(localSearchQuery);
   };
+
+  const handleInputChange = (e) => {
+    setLocalSearchQuery(e.target.value);
+  };
+
+  // Update local search query when prop changes
+  useEffect(() => {
+    setLocalSearchQuery(searchQuery);
+  }, [searchQuery]);
 
   const getUserInitials = (name) => {
     return name
@@ -75,9 +84,9 @@ const Header = ({ user, onSearch }) => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search"
+                value={localSearchQuery}
+                onChange={handleInputChange}
+                placeholder="Search projects, tasks..."
                 className="pl-10 pr-16 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-white placeholder-gray-400 w-64"
               />
               <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">
