@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight
 } from 'lucide-react';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 const TaskList = ({ tasks, view, onTaskSelect }) => {
   const [expandedSections, setExpandedSections] = useState({
@@ -203,35 +204,63 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
   );
 
   if (view === 'Board') {
-    // Board view implementation would go here
+    const columns = { Open: [], InProgress: [], Completed: [], OnHold: [] };
+    tasks.forEach(t => { (columns[t.status] || columns.Open).push(t); });
+
+    const onDragEnd = async (result) => {
+      const { destination, source, draggableId } = result;
+      if (!destination) return;
+      if (destination.droppableId === source.droppableId && destination.index === source.index) return;
+      // Optimistic UI handled by parent via onTaskSelect? We'll emit custom event
+      const event = new CustomEvent('task-status-change', { detail: { taskId: draggableId, newStatus: destination.droppableId } });
+      window.dispatchEvent(event);
+    };
+
     return (
-      <div className="grid grid-cols-4 gap-6">
-        {['Open', 'InProgress', 'Completed', 'OnHold'].map(status => (
-          <div key={status} className="bg-white rounded-lg border border-gray-200 p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-medium text-gray-900">{status}</h3>
-              <span className="text-sm text-gray-500">
-                {tasks.filter(task => task.status === status).length}
-              </span>
+      <DragDropContext onDragEnd={onDragEnd}>
+        <div className="grid grid-cols-4 gap-6">
+          {Object.keys(columns).map((status) => (
+            <div key={status} className="bg-white rounded-lg border border-gray-200 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-medium text-gray-900">{status}</h3>
+                <span className="text-sm text-gray-500">
+                  {columns[status].length}
+                </span>
+              </div>
+              <Droppable droppableId={status}>
+                {(provided) => (
+                  <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-3 min-h-[40px]">
+                    {columns[status].map((task, index) => (
+                      <Draggable draggableId={task._id} index={index} key={task._id}>
+                        {(dragProvided) => (
+                          <div
+                            ref={dragProvided.innerRef}
+                            {...dragProvided.draggableProps}
+                            {...dragProvided.dragHandleProps}
+                            className="bg-gray-50 rounded-md p-3 cursor-move"
+                            onClick={() => onTaskSelect(task)}
+                          >
+                            <h4 className="text-sm font-medium text-gray-900">{task.title}</h4>
+                            {task.assignee && (
+                              <div className="mt-2 flex items-center">
+                                <div className="avatar avatar-sm bg-primary-600">
+                                  {getUserInitials(task.assignee.name)}
+                                </div>
+                                <span className="ml-2 text-xs text-gray-600">{task.assignee.name}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
             </div>
-            <div className="space-y-3">
-              {tasks.filter(task => task.status === status).map(task => (
-                <div key={task._id} className="bg-gray-50 rounded-md p-3">
-                  <h4 className="text-sm font-medium text-gray-900">{task.title}</h4>
-                  {task.assignee && (
-                    <div className="mt-2 flex items-center">
-                      <div className="avatar avatar-sm bg-primary-600">
-                        {getUserInitials(task.assignee.name)}
-                      </div>
-                      <span className="ml-2 text-xs text-gray-600">{task.assignee.name}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </DragDropContext>
     );
   }
 

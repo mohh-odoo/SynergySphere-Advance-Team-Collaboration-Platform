@@ -34,6 +34,21 @@ const ProjectView = () => {
     fetchProjects();
     fetchTasks();
     
+    const handler = async (e) => {
+      const { taskId, newStatus } = e.detail || {};
+      if (!taskId || !newStatus) return;
+      try {
+        const response = await api.put(`/api/tasks/${taskId}`, { status: newStatus });
+        const updatedTask = response.data.data.task;
+        setTasks(prev => prev.map(t => t._id === taskId ? updatedTask : t));
+        if (selectedTask && selectedTask._id === taskId) setSelectedTask(updatedTask);
+      } catch (error) {
+        console.error('Drag status update error:', error);
+        toast.error('Failed to move task');
+      }
+    };
+    window.addEventListener('task-status-change', handler);
+
     // Join project room for real-time updates
     if (projectId) {
       joinProject(projectId);
@@ -43,6 +58,7 @@ const ProjectView = () => {
       if (projectId) {
         leaveProject(projectId);
       }
+      window.removeEventListener('task-status-change', handler);
     };
   }, [projectId]);
 
