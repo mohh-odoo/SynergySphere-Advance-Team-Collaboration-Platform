@@ -47,7 +47,9 @@ io.on('connection', (socket) => {
   // Middleware to authenticate socket connections
   socket.use((packet, next) => {
     const token = socket.handshake.auth.token;
+    console.log('Socket authentication attempt, token present:', !!token);
     if (!token) {
+      console.log('No token provided for socket authentication');
       return next(new Error('Authentication error: No token provided'));
     }
 
@@ -55,8 +57,10 @@ io.on('connection', (socket) => {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       socket.userId = decoded.userId;
       socket.user = decoded;
+      console.log('Socket authenticated for user:', decoded.userId);
       next();
     } catch (err) {
+      console.log('Socket authentication failed:', err.message);
       next(new Error('Authentication error: Invalid token'));
     }
   });
@@ -76,6 +80,7 @@ io.on('connection', (socket) => {
   // Join project chat room with authentication
   socket.on('join-project-chat', async (data) => {
     try {
+      console.log('Join project chat request:', data);
       const { projectId, userId, token } = data;
       
       // Verify user is a team member using the same logic as API endpoints
@@ -87,7 +92,9 @@ io.on('connection', (socket) => {
         ]
       });
       
+      console.log('Project found for chat:', !!project);
       if (!project) {
+        console.log('Project not found or access denied for user:', userId);
         socket.emit('error', { message: 'Project not found or access denied' });
         return;
       }
@@ -123,7 +130,9 @@ io.on('connection', (socket) => {
 
   // Handle typing indicators
   socket.on('typing', (data) => {
+    console.log('Received typing event:', data);
     const { projectId, userId, userName } = data;
+    console.log(`Emitting user-typing to project-${projectId} for user ${userName}`);
     socket.to(`project-${projectId}`).emit('user-typing', {
       userId: userId,
       userName: userName
@@ -150,7 +159,9 @@ io.on('connection', (socket) => {
 
   // Handle send message
   socket.on('send-message', (data) => {
+    console.log('Received send-message event:', data);
     const { projectId, message } = data;
+    console.log(`Emitting new-message to project-${projectId}`);
     socket.to(`project-${projectId}`).emit('new-message', message);
   });
 

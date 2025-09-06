@@ -620,7 +620,10 @@ router.post('/:id/messages', [
     // Emit real-time update
     const io = req.app.get('io');
     if (io) {
+      console.log(`Emitting new-message to project-${req.params.id} from API route`);
       io.to(`project-${req.params.id}`).emit('new-message', message);
+    } else {
+      console.log('Socket.io not available for message emission');
     }
 
     res.status(201).json({

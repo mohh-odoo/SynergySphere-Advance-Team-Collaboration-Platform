@@ -22,6 +22,8 @@ const Communication = ({ projectId, project }) => {
     fetchMessages();
     
     if (socket && isTeamMember) {
+      console.log('Joining project chat:', projectId, 'User:', user._id);
+      
       // Join project chat room with authentication
       socket.emit('join-project-chat', { 
         projectId, 
@@ -31,10 +33,15 @@ const Communication = ({ projectId, project }) => {
       
       // Listen for new messages
       socket.on('new-message', (message) => {
+        console.log('Received new message:', message);
         setMessages(prev => {
           // Check if message already exists to prevent duplicates
           const exists = prev.some(msg => msg._id === message._id);
-          if (exists) return prev;
+          if (exists) {
+            console.log('Message already exists, skipping');
+            return prev;
+          }
+          console.log('Adding new message to state');
           return [...prev, message];
         });
         scrollToBottom();
@@ -42,7 +49,9 @@ const Communication = ({ projectId, project }) => {
 
       // Listen for typing indicators
       socket.on('user-typing', (data) => {
+        console.log('Received typing indicator:', data);
         if (data.userId !== user._id) {
+          console.log('Adding typing user:', data.userName);
           setTypingUsers(prev => {
             const filtered = prev.filter(u => u.userId !== data.userId);
             return [...filtered, { userId: data.userId, userName: data.userName }];
@@ -233,6 +242,7 @@ const Communication = ({ projectId, project }) => {
       
       // Only emit typing if there's content
       if (value.trim()) {
+        console.log('Emitting typing indicator for project:', projectId);
         socket.emit('typing', { 
           projectId, 
           userId: user._id, 
