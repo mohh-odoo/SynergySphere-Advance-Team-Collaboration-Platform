@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { CheckSquare, Plus, Calendar, MoreVertical, Lock } from "lucide-react";
 
-const MyTasksWidget = ({ tasks, onCreateTask }) => {
+const MyTasksWidget = ({
+  tasks,
+  onCreateTask,
+  textColors,
+  cardBackground,
+  selectedBackground,
+  onRemove,
+}) => {
   const [activeTab, setActiveTab] = useState("upcoming");
 
   const tabs = [
@@ -19,7 +26,31 @@ const MyTasksWidget = ({ tasks, onCreateTask }) => {
   });
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div
+      className={`${cardBackground} rounded-lg shadow-sm border p-6 relative`}
+    >
+      {/* Remove button for custom widgets */}
+      {onRemove && (
+        <button
+          onClick={onRemove}
+          className="absolute top-2 right-2 p-1 text-gray-400 hover:text-red-500 transition-colors"
+          title="Remove widget"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
@@ -27,17 +58,25 @@ const MyTasksWidget = ({ tasks, onCreateTask }) => {
             he
           </div>
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold text-gray-900">My tasks</h3>
-            <Lock className="w-4 h-4 text-gray-400" />
+            <h3 className={`text-lg font-semibold ${textColors.heading}`}>
+              My tasks
+            </h3>
+            <Lock className={`w-4 h-4 ${textColors.muted}`} />
           </div>
         </div>
-        <button className="p-1 text-gray-400 hover:text-gray-600">
+        <button
+          className={`p-1 ${textColors.muted} hover:${textColors.secondary}`}
+        >
           <MoreVertical className="w-5 h-5" />
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 mb-4">
+      <div
+        className={`flex border-b ${
+          selectedBackground === "dark" ? "border-gray-600" : "border-gray-200"
+        } mb-4`}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -45,7 +84,7 @@ const MyTasksWidget = ({ tasks, onCreateTask }) => {
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.id
                 ? "border-purple-600 text-purple-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                : `border-transparent ${textColors.muted} hover:${textColors.secondary}`
             }`}
           >
             {tab.label}
@@ -67,17 +106,23 @@ const MyTasksWidget = ({ tasks, onCreateTask }) => {
         {filteredTasks.slice(0, 6).map((task) => (
           <div
             key={task._id}
-            className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-md transition-colors"
+            className={`flex items-center gap-3 p-2 ${
+              selectedBackground === "dark"
+                ? "hover:bg-gray-600"
+                : "hover:bg-gray-50"
+            } rounded-md transition-colors`}
           >
-            <CheckSquare className="w-4 h-4 text-gray-400" />
+            <CheckSquare className={`w-4 h-4 ${textColors.muted}`} />
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-gray-900 truncate">{task.title}</p>
+              <p className={`text-sm ${textColors.primary} truncate`}>
+                {task.title}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
                 Backe...
               </span>
-              <Calendar className="w-4 h-4 text-gray-400" />
+              <Calendar className={`w-4 h-4 ${textColors.muted}`} />
             </div>
           </div>
         ))}

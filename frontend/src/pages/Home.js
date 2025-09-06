@@ -5,6 +5,12 @@ import Header from "../components/Header";
 import MyTasksWidget from "../components/MyTasksWidget";
 import ProjectsWidget from "../components/ProjectsWidget";
 import PeopleWidget from "../components/PeopleWidget";
+import AssignedTasksWidget from "../components/AssignedTasksWidget";
+import StatusUpdatesWidget from "../components/StatusUpdatesWidget";
+import PrivateNotepadWidget from "../components/PrivateNotepadWidget";
+import DraftCommentsWidget from "../components/DraftCommentsWidget";
+import FormsWidget from "../components/FormsWidget";
+import LearnAsanaWidget from "../components/LearnAsanaWidget";
 import CustomizeSidebar from "../components/CustomizeSidebar";
 import CreateProjectModal from "../components/CreateProjectModal";
 import CreateTaskModal from "../components/CreateTaskModal";
@@ -21,6 +27,11 @@ const Home = () => {
   const [selectedBackground, setSelectedBackground] = useState(() => {
     return localStorage.getItem("homeBackground") || "gray-50";
   });
+  const [customWidgets, setCustomWidgets] = useState(() => {
+    const saved = localStorage.getItem("customWidgets");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const { user } = useAuth();
 
@@ -100,6 +111,65 @@ const Home = () => {
     }
   };
 
+  const handleAddWidget = (widget) => {
+    console.log("Adding widget:", widget);
+    // Check if widget already exists
+    const exists = customWidgets.some((w) => w.id === widget.id);
+    if (!exists) {
+      const newWidgets = [...customWidgets, widget];
+      setCustomWidgets(newWidgets);
+      localStorage.setItem("customWidgets", JSON.stringify(newWidgets));
+      toast.success(`${widget.title} added to your home page!`);
+    } else {
+      toast.error(`${widget.title} is already on your home page!`);
+    }
+  };
+
+  const handleRemoveWidget = (widgetId) => {
+    const newWidgets = customWidgets.filter((w) => w.id !== widgetId);
+    setCustomWidgets(newWidgets);
+    localStorage.setItem("customWidgets", JSON.stringify(newWidgets));
+    toast.success("Widget removed from your home page!");
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "copy";
+    setIsDragOver(true);
+    console.log("Drag over detected");
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Only hide overlay if we're leaving the main content area
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setIsDragOver(false);
+      console.log("Drag leave detected");
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    console.log("Drop detected");
+
+    try {
+      const widgetData = JSON.parse(e.dataTransfer.getData("application/json"));
+      console.log("Widget data:", widgetData);
+      handleAddWidget(widgetData);
+    } catch (error) {
+      console.error("Error parsing dropped data:", error);
+    }
+  };
+
+  const handleWidgetDragStart = (e, widget) => {
+    e.dataTransfer.setData("application/json", JSON.stringify(widget));
+    e.dataTransfer.effectAllowed = "copy";
+  };
+
   const getBackgroundClass = () => {
     const backgroundMap = {
       dark: "bg-gray-800",
@@ -120,6 +190,82 @@ const Home = () => {
       "red-50": "bg-red-50",
     };
     return backgroundMap[selectedBackground] || "bg-gray-50";
+  };
+
+  const getTextColorClass = () => {
+    // Dark backgrounds need light text
+    if (selectedBackground === "dark") {
+      return {
+        primary: "text-white",
+        secondary: "text-gray-300",
+        muted: "text-gray-400",
+        heading: "text-white",
+        subheading: "text-gray-200",
+      };
+    }
+    // Light backgrounds use dark text
+    return {
+      primary: "text-gray-900",
+      secondary: "text-gray-600",
+      muted: "text-gray-500",
+      heading: "text-gray-900",
+      subheading: "text-gray-700",
+    };
+  };
+
+  const getCardBackgroundClass = () => {
+    // For dark backgrounds, use darker cards
+    if (selectedBackground === "dark") {
+      return "bg-gray-700 border-gray-600";
+    }
+    // For light backgrounds, use white cards
+    return "bg-white border-gray-200";
+  };
+
+  const renderCustomWidget = (widget) => {
+    const commonProps = {
+      textColors: getTextColorClass(),
+      cardBackground: getCardBackgroundClass(),
+      selectedBackground,
+      onRemove: () => handleRemoveWidget(widget.id),
+    };
+
+    switch (widget.id) {
+      case "my-tasks":
+        return (
+          <MyTasksWidget
+            key={widget.id}
+            tasks={tasks}
+            onCreateTask={() => setShowCreateTask(true)}
+            {...commonProps}
+          />
+        );
+      case "projects":
+        return (
+          <ProjectsWidget
+            key={widget.id}
+            projects={projects}
+            onCreateProject={() => setShowCreateProject(true)}
+            {...commonProps}
+          />
+        );
+      case "people":
+        return <PeopleWidget key={widget.id} {...commonProps} />;
+      case "forms":
+        return <FormsWidget key={widget.id} {...commonProps} />;
+      case "assigned-tasks":
+        return <AssignedTasksWidget key={widget.id} {...commonProps} />;
+      case "status-updates":
+        return <StatusUpdatesWidget key={widget.id} {...commonProps} />;
+      case "notepad":
+        return <PrivateNotepadWidget key={widget.id} {...commonProps} />;
+      case "draft-comments":
+        return <DraftCommentsWidget key={widget.id} {...commonProps} />;
+      case "learn-asana":
+        return <LearnAsanaWidget key={widget.id} {...commonProps} />;
+      default:
+        return null;
+    }
   };
 
   if (loading) {
@@ -151,21 +297,34 @@ const Home = () => {
           />
 
           {/* Home Content */}
-          <div className="flex-1 p-6 main-content-area">
+          <div
+            className="flex-1 p-6 main-content-area min-h-screen"
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
             <div className="max-w-7xl mx-auto">
               {/* Page Header */}
               <div className="mb-8">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
+                    <h1
+                      className={`text-2xl font-bold ${
+                        getTextColorClass().heading
+                      }`}
+                    >
                       {getCurrentDate()}
                     </h1>
-                    <p className="text-gray-600 mt-1">
+                    <p className={`${getTextColorClass().secondary} mt-1`}>
                       {getGreeting()}, {user?.name?.split(" ")[0] || "User"}
                     </p>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div
+                      className={`flex items-center gap-2 text-sm ${
+                        getTextColorClass().secondary
+                      }`}
+                    >
                       <span>My week</span>
                       <svg
                         className="w-4 h-4"
@@ -181,7 +340,11 @@ const Home = () => {
                         />
                       </svg>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div
+                      className={`flex items-center gap-2 text-sm ${
+                        getTextColorClass().secondary
+                      }`}
+                    >
                       <svg
                         className="w-4 h-4"
                         fill="none"
@@ -197,7 +360,11 @@ const Home = () => {
                       </svg>
                       <span>0 tasks completed</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div
+                      className={`flex items-center gap-2 text-sm ${
+                        getTextColorClass().secondary
+                      }`}
+                    >
                       <svg
                         className="w-4 h-4"
                         fill="none"
@@ -217,7 +384,11 @@ const Home = () => {
                       onClick={() =>
                         setShowCustomizeSidebar(!showCustomizeSidebar)
                       }
-                      className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                      className={`px-4 py-2 text-sm font-medium ${
+                        selectedBackground === "dark"
+                          ? "text-gray-200 bg-gray-700 border-gray-600 hover:bg-gray-600"
+                          : "text-gray-700 bg-white border-gray-300 hover:bg-gray-50"
+                      } border rounded-md transition-colors`}
                     >
                       Customize
                     </button>
@@ -225,27 +396,99 @@ const Home = () => {
                 </div>
               </div>
 
+              {/* Drag Overlay */}
+              {isDragOver && (
+                <div className="fixed inset-0 bg-blue-500 bg-opacity-30 border-4 border-dashed border-blue-500 z-50 flex items-center justify-center">
+                  <div className="bg-white rounded-lg p-8 shadow-2xl border-2 border-blue-500">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg
+                          className="w-8 h-8 text-white"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                          />
+                        </svg>
+                      </div>
+                      <p className="text-xl font-bold text-gray-900 mb-2">
+                        Drop widget here!
+                      </p>
+                      <p className="text-gray-600">
+                        Release to add this widget to your home page
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Widgets Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* My Tasks Widget */}
-                <div className="lg:col-span-1">
+                <div
+                  className="lg:col-span-1 cursor-move hover:shadow-lg transition-shadow"
+                  draggable
+                  onDragStart={(e) =>
+                    handleWidgetDragStart(e, {
+                      id: "my-tasks",
+                      title: "My Tasks",
+                    })
+                  }
+                >
                   <MyTasksWidget
                     tasks={tasks}
                     onCreateTask={() => setShowCreateTask(true)}
+                    textColors={getTextColorClass()}
+                    cardBackground={getCardBackgroundClass()}
+                    selectedBackground={selectedBackground}
                   />
                 </div>
 
                 {/* Projects Widget */}
-                <div className="lg:col-span-1">
+                <div
+                  className="lg:col-span-1 cursor-move hover:shadow-lg transition-shadow"
+                  draggable
+                  onDragStart={(e) =>
+                    handleWidgetDragStart(e, {
+                      id: "projects",
+                      title: "Projects",
+                    })
+                  }
+                >
                   <ProjectsWidget
                     projects={projects}
                     onCreateProject={() => setShowCreateProject(true)}
+                    textColors={getTextColorClass()}
+                    cardBackground={getCardBackgroundClass()}
+                    selectedBackground={selectedBackground}
                   />
                 </div>
 
+                {/* Custom Widgets */}
+                {customWidgets.map((widget) => (
+                  <div key={widget.id} className="lg:col-span-1">
+                    {renderCustomWidget(widget)}
+                  </div>
+                ))}
+
                 {/* People Widget */}
-                <div className="lg:col-span-2">
-                  <PeopleWidget />
+                <div
+                  className="lg:col-span-2 cursor-move hover:shadow-lg transition-shadow"
+                  draggable
+                  onDragStart={(e) =>
+                    handleWidgetDragStart(e, { id: "people", title: "People" })
+                  }
+                >
+                  <PeopleWidget
+                    textColors={getTextColorClass()}
+                    cardBackground={getCardBackgroundClass()}
+                    selectedBackground={selectedBackground}
+                  />
                 </div>
               </div>
             </div>
@@ -266,6 +509,7 @@ const Home = () => {
                 onClose={() => setShowCustomizeSidebar(false)}
                 onBackgroundChange={handleBackgroundChange}
                 currentBackground={selectedBackground}
+                onAddWidget={handleAddWidget}
               />
             </div>
           </>

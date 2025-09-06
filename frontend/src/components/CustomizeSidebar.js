@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   ChevronRight,
-  Plus,
   Lightbulb,
   FileText,
   MessageSquare,
@@ -12,6 +11,7 @@ const CustomizeSidebar = ({
   onClose,
   onBackgroundChange,
   currentBackground = "gray-50",
+  onAddWidget,
 }) => {
   const [selectedBackground, setSelectedBackground] =
     useState(currentBackground);
@@ -41,6 +41,30 @@ const CustomizeSidebar = ({
 
   const availableWidgets = [
     {
+      id: "my-tasks",
+      title: "My Tasks",
+      icon: Lightbulb,
+      description: "View and manage your assigned tasks",
+    },
+    {
+      id: "projects",
+      title: "Projects",
+      icon: Lightbulb,
+      description: "View and manage your projects",
+    },
+    {
+      id: "people",
+      title: "People",
+      icon: Lightbulb,
+      description: "View your frequent collaborators",
+    },
+    {
+      id: "forms",
+      title: "Forms",
+      icon: FileText,
+      description: "Create and manage forms",
+    },
+    {
       id: "assigned-tasks",
       title: "Tasks I've assigned",
       icon: Lightbulb,
@@ -64,7 +88,25 @@ const CustomizeSidebar = ({
       icon: MessageSquare,
       description: "Save draft comments for later",
     },
+    {
+      id: "learn-asana",
+      title: "Learn Asana",
+      icon: Lightbulb,
+      description: "Tutorials and learning resources",
+    },
   ];
+
+  const handleDragStart = (e, widget) => {
+    console.log("Drag start:", widget);
+    e.dataTransfer.setData("application/json", JSON.stringify(widget));
+    e.dataTransfer.effectAllowed = "copy";
+  };
+
+  const handleAddClick = (widget) => {
+    if (onAddWidget) {
+      onAddWidget(widget);
+    }
+  };
 
   return (
     <div className="w-80 bg-gray-100 border-l border-gray-200 p-6 h-screen overflow-y-auto shadow-2xl">
@@ -126,7 +168,9 @@ const CustomizeSidebar = ({
             return (
               <div
                 key={widget.id}
-                className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-all duration-300 ease-in-out hover:border-gray-300"
+                draggable
+                onDragStart={(e) => handleDragStart(e, widget)}
+                className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-all duration-300 ease-in-out hover:border-gray-300 cursor-move select-none"
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
@@ -135,7 +179,10 @@ const CustomizeSidebar = ({
                       {widget.title}
                     </h4>
                   </div>
-                  <button className="text-xs text-purple-600 hover:text-purple-700 font-medium transition-colors duration-200 ease-in-out hover:bg-purple-50 px-2 py-1 rounded">
+                  <button
+                    onClick={() => handleAddClick(widget)}
+                    className="text-xs text-purple-600 hover:text-purple-700 font-medium transition-colors duration-200 ease-in-out hover:bg-purple-50 px-2 py-1 rounded"
+                  >
                     + Add
                   </button>
                 </div>
