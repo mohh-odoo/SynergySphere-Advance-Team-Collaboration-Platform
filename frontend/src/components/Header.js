@@ -1,13 +1,21 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { Search, HelpCircle, Share2, Settings, ChevronDown } from 'lucide-react';
+import React, { useState, useRef, useEffect } from "react";
+import { useAuth } from "../contexts/AuthContext";
+import {
+  Search,
+  HelpCircle,
+  Bell,
+  ChevronDown,
+  Menu,
+  Plus,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 const Header = ({ user, onSearch }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
   const userMenuRef = useRef(null);
-  const shareMenuRef = useRef(null);
   const { logout } = useAuth();
 
   useEffect(() => {
@@ -15,14 +23,11 @@ const Header = ({ user, onSearch }) => {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setShowUserMenu(false);
       }
-      if (shareMenuRef.current && !shareMenuRef.current.contains(event.target)) {
-        setShowShareMenu(false);
-      }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -33,18 +38,42 @@ const Header = ({ user, onSearch }) => {
 
   const getUserInitials = (name) => {
     return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
       .toUpperCase()
       .slice(0, 2);
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4">
+    <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
       <div className="flex items-center justify-between">
         {/* Left side */}
         <div className="flex items-center space-x-4">
+          {/* Hamburger Menu */}
+          <button className="p-2 text-gray-300 hover:text-white transition-colors">
+            <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Create Button */}
+          <button className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Create
+          </button>
+
+          {/* Navigation Arrows and Clock */}
+          <div className="flex items-center space-x-2">
+            <button className="p-2 text-gray-300 hover:text-white transition-colors">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-300 hover:text-white transition-colors">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-300 hover:text-white transition-colors">
+              <Clock className="w-4 h-4" />
+            </button>
+          </div>
+
           {/* Search */}
           <form onSubmit={handleSearch} className="relative">
             <div className="relative">
@@ -54,10 +83,10 @@ const Header = ({ user, onSearch }) => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search"
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 w-64"
+                className="pl-10 pr-16 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-white placeholder-gray-400 w-64"
               />
               <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">
-                Ctrl K
+                ctrl K
               </div>
             </div>
           </form>
@@ -66,51 +95,25 @@ const Header = ({ user, onSearch }) => {
         {/* Right side */}
         <div className="flex items-center space-x-4">
           {/* Help */}
-          <button className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
+          <button className="p-2 text-gray-300 hover:text-white transition-colors">
             <HelpCircle className="w-5 h-5" />
           </button>
 
-          {/* Share */}
-          <div className="relative" ref={shareMenuRef}>
-            <button
-              onClick={() => setShowShareMenu(!showShareMenu)}
-              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors"
-            >
-              <Share2 className="w-4 h-4" />
-              Share
-            </button>
-            
-            {showShareMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 py-1 z-50">
-                <button className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                  Share project
-                </button>
-                <button className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                  Invite team members
-                </button>
-                <button className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                  Export data
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Customize */}
-          <button className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors">
-            <Settings className="w-4 h-4" />
-            Customize
+          {/* Notifications */}
+          <button className="p-2 text-gray-300 hover:text-white transition-colors">
+            <Bell className="w-5 h-5" />
           </button>
 
           {/* User Menu */}
           <div className="relative" ref={userMenuRef}>
             <button
               onClick={() => setShowUserMenu(!showUserMenu)}
-              className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md transition-colors"
+              className="flex items-center gap-2 p-2 hover:bg-gray-700 rounded-md transition-colors"
             >
               <div className="avatar bg-primary-600">
-                {getUserInitials(user?.name || 'User')}
+                {getUserInitials(user?.name || "User")}
               </div>
-              <ChevronDown className="w-4 h-4 text-gray-400" />
+              <ChevronDown className="w-4 h-4 text-gray-300" />
             </button>
 
             {showUserMenu && (
@@ -119,10 +122,12 @@ const Header = ({ user, onSearch }) => {
                 <div className="px-4 py-3 border-b border-gray-100">
                   <div className="flex items-center gap-3">
                     <div className="avatar bg-primary-600">
-                      {getUserInitials(user?.name || 'User')}
+                      {getUserInitials(user?.name || "User")}
                     </div>
                     <div>
-                      <div className="font-medium text-gray-900">{user?.name}</div>
+                      <div className="font-medium text-gray-900">
+                        {user?.name}
+                      </div>
                       <div className="text-sm text-gray-500">{user?.email}</div>
                     </div>
                   </div>
