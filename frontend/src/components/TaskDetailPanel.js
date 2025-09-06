@@ -1,0 +1,373 @@
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { format, isToday, isTomorrow, isPast } from 'date-fns';
+import { 
+  X, 
+  CheckCircle2, 
+  Circle, 
+  Link, 
+  Paperclip, 
+  Calendar, 
+  User, 
+  Expand, 
+  MoreHorizontal,
+  MessageCircle,
+  Plus,
+  Smile
+} from 'lucide-react';
+
+const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [showCommentForm, setShowCommentForm] = useState(false);
+  
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+  } = useForm({
+    defaultValues: {
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      assignee: task.assignee?._id || '',
+      dueDate: task.dueDate ? format(new Date(task.dueDate), "yyyy-MM-dd'T'HH:mm") : '',
+      priority: task.priority,
+    }
+  });
+
+  const watchedStatus = watch('status');
+  const watchedAssignee = watch('assignee');
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'Completed':
+        return <CheckCircle2 className="w-5 h-5 text-green-500" />;
+      default:
+        return <Circle className="w-5 h-5 text-gray-300" />;
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    const baseClasses = "status-badge";
+    switch (status) {
+      case 'Open':
+        return `${baseClasses} status-open`;
+      case 'InProgress':
+        return `${baseClasses} status-inprogress`;
+      case 'Completed':
+        return `${baseClasses} status-completed`;
+      case 'OnHold':
+        return `${baseClasses} status-onhold`;
+      case 'Cancelled':
+        return `${baseClasses} status-cancelled`;
+      default:
+        return `${baseClasses} status-open`;
+    }
+  };
+
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'Critical':
+        return 'text-red-600';
+      case 'High':
+        return 'text-orange-500';
+      case 'Medium':
+        return 'text-yellow-500';
+      case 'Low':
+        return 'text-green-500';
+      default:
+        return 'text-gray-500';
+    }
+  };
+
+  const formatDueDate = (dueDate) => {
+    if (!dueDate) return 'No due date';
+    
+    const date = new Date(dueDate);
+    if (isToday(date)) return 'Today';
+    if (isTomorrow(date)) return 'Tomorrow';
+    if (isPast(date)) return 'Overdue';
+    return format(date, 'MMM d, yyyy');
+  };
+
+  const getDueDateColor = (dueDate) => {
+    if (!dueDate) return 'text-gray-400';
+    
+    const date = new Date(dueDate);
+    if (isPast(date)) return 'text-red-500';
+    if (isToday(date)) return 'text-orange-500';
+    if (isTomorrow(date)) return 'text-yellow-500';
+    return 'text-gray-500';
+  };
+
+  const getUserInitials = (name) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const handleFormSubmit = (data) => {
+    onUpdate(task._id, data);
+    setIsEditing(false);
+  };
+
+  const handleAddComment = () => {
+    if (newComment.trim()) {
+      // Add comment logic would go here
+      setNewComment('');
+      setShowCommentForm(false);
+    }
+  };
+
+  const handleStatusToggle = () => {
+    const newStatus = task.status === 'Completed' ? 'Open' : 'Completed';
+    onUpdate(task._id, { status: newStatus });
+  };
+
+  return (
+    <div className="w-96 bg-white border-l border-gray-200 flex flex-col h-full">
+      {/* Header */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={handleStatusToggle}
+              className="flex items-center space-x-2"
+            >
+              {getStatusIcon(task.status)}
+              <span className="text-sm font-medium">
+                {task.status === 'Completed' ? 'Mark complete' : 'Mark incomplete'}
+              </span>
+            </button>
+          </div>
+          <div className="flex items-center space-x-2">
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <Link className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <Paperclip className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <Calendar className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <User className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <Expand className="w-4 h-4" />
+            </button>
+            <button className="p-2 text-gray-400 hover:text-gray-600">
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 text-gray-400 hover:text-gray-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Task Title */}
+        {isEditing ? (
+          <input
+            {...register('title', { required: 'Title is required' })}
+            className="w-full text-lg font-semibold border-none outline-none bg-transparent"
+            onBlur={() => setIsEditing(false)}
+            onKeyPress={(e) => e.key === 'Enter' && setIsEditing(false)}
+            autoFocus
+          />
+        ) : (
+          <h2 
+            className="text-lg font-semibold text-gray-900 cursor-pointer hover:bg-gray-50 p-1 rounded"
+            onClick={() => setIsEditing(true)}
+          >
+            {task.title}
+          </h2>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        {/* Assignee */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Assignee</label>
+          {task.assignee ? (
+            <div className="flex items-center space-x-3">
+              <div className="avatar bg-primary-600">
+                {getUserInitials(task.assignee.name)}
+              </div>
+              <div>
+                <div className="text-sm font-medium text-gray-900">{task.assignee.name}</div>
+                <div className="text-xs text-gray-500">{task.assignee.email}</div>
+              </div>
+              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                Limited access member
+              </span>
+            </div>
+          ) : (
+            <div className="text-sm text-gray-500">No assignee</div>
+          )}
+        </div>
+
+        {/* Due Date */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Due date</label>
+          <div className={`flex items-center text-sm ${getDueDateColor(task.dueDate)}`}>
+            <Calendar className="w-4 h-4 mr-2" />
+            {formatDueDate(task.dueDate)}
+          </div>
+        </div>
+
+        {/* Projects */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Projects</label>
+          <div className="flex flex-wrap gap-2">
+            {task.project && (
+              <div className="flex items-center">
+                <div 
+                  className="w-3 h-3 rounded mr-2"
+                  style={{ backgroundColor: task.project.color }}
+                />
+                <span className="text-sm text-gray-600">{task.project.name}</span>
+              </div>
+            )}
+            <button className="text-sm text-primary-600 hover:text-primary-700">
+              Add to projects
+            </button>
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+          {task.description ? (
+            <div className="text-sm text-gray-700 whitespace-pre-wrap">
+              {task.description}
+            </div>
+          ) : (
+            <div className="text-sm text-gray-500">No description</div>
+          )}
+        </div>
+
+        {/* Subtasks */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Subtasks</label>
+          <button className="flex items-center text-sm text-gray-600 hover:text-gray-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add subtask
+          </button>
+        </div>
+
+        {/* Comments */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-medium text-gray-700">Comments</h3>
+            <div className="flex items-center space-x-2">
+              <button className="text-sm text-gray-500 hover:text-gray-700">All activity</button>
+              <button className="text-sm text-gray-500 hover:text-gray-700">↑↓ Oldest</button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {task.comments && task.comments.length > 0 ? (
+              task.comments.map((comment, index) => (
+                <div key={index} className="flex space-x-3">
+                  <div className="avatar avatar-sm bg-primary-600">
+                    {getUserInitials(comment.author.name)}
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-2 mb-1">
+                      <span className="text-sm font-medium text-gray-900">
+                        {comment.author.name}
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        {format(new Date(comment.createdAt), 'MMM d')}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700">{comment.content}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-sm text-gray-500">No comments yet</div>
+            )}
+
+            {/* Add Comment */}
+            {showCommentForm ? (
+              <div className="flex space-x-3">
+                <div className="avatar avatar-sm bg-primary-600">
+                  {getUserInitials('Current User')}
+                </div>
+                <div className="flex-1">
+                  <textarea
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder="Add a comment..."
+                    className="w-full p-2 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    rows={3}
+                  />
+                  <div className="flex items-center justify-between mt-2">
+                    <button className="text-gray-400 hover:text-gray-600">
+                      <Smile className="w-4 h-4" />
+                    </button>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => setShowCommentForm(false)}
+                        className="text-sm text-gray-500 hover:text-gray-700"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleAddComment}
+                        className="text-sm text-primary-600 hover:text-primary-700"
+                      >
+                        Comment
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowCommentForm(true)}
+                className="flex items-center text-sm text-gray-500 hover:text-gray-700"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Add a comment
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-gray-200">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="avatar avatar-sm bg-primary-600">
+              {getUserInitials('Current User')}
+            </div>
+            <div className="avatar avatar-sm bg-gray-400">
+              {getUserInitials('Other User')}
+            </div>
+            <button className="avatar avatar-sm bg-gray-200 text-gray-600">
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+          <button className="text-sm text-gray-500 hover:text-gray-700">
+            Leave task
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TaskDetailPanel;
