@@ -11,12 +11,18 @@ class NotificationService {
   // Send notification to specific user
   async sendToUser(userId, notificationData) {
     try {
+      console.log('Sending notification to user:', userId, notificationData);
+      
       // Check user notification preferences
       const user = await User.findById(userId);
-      if (!user) return null;
+      if (!user) {
+        console.log('User not found:', userId);
+        return null;
+      }
 
       // Check if user wants this type of notification
       if (!this.shouldSendNotification(user, notificationData.type)) {
+        console.log('User notification preferences disabled for type:', notificationData.type);
         return null;
       }
 
@@ -24,6 +30,8 @@ class NotificationService {
         ...notificationData,
         recipient: userId
       });
+
+      console.log('Notification created:', notification._id);
 
       // Populate notification data for real-time delivery
       await notification.populate([
@@ -33,6 +41,7 @@ class NotificationService {
       ]);
 
       // Send real-time notification
+      console.log('Sending real-time notification to user room:', `user-${userId}`);
       this.io.to(`user-${userId}`).emit('notification', notification);
 
       return notification;
@@ -220,7 +229,7 @@ class NotificationService {
       message: `${sender.name} sent a message in "${project.name}"`,
       sender: sender._id,
       project: project._id,
-      message: message._id,
+      messageRef: message._id,
       priority: 'low'
     };
 

@@ -19,6 +19,12 @@ const NotificationCenter = () => {
     clearAllNotifications
   } = useNotifications();
 
+  // Debug logging
+  useEffect(() => {
+    console.log('NotificationCenter - notifications:', notifications);
+    console.log('NotificationCenter - unreadCount:', unreadCount);
+  }, [notifications, unreadCount]);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {

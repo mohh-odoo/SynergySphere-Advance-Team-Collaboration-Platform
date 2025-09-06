@@ -158,6 +158,15 @@ export const NotificationProvider = ({ children }) => {
           addNotification(notification);
         });
 
+        // Listen for connection events
+        socket.on('connect', () => {
+          console.log('Socket connected for notifications');
+        });
+
+        socket.on('disconnect', () => {
+          console.log('Socket disconnected for notifications');
+        });
+
         // Cleanup listeners
         return () => {
           socket.off('notification');

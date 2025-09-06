@@ -51,7 +51,7 @@ const notificationSchema = new mongoose.Schema({
     ref: 'Task',
     default: null
   },
-  message: {
+  messageRef: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Message',
     default: null

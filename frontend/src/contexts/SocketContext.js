@@ -18,6 +18,8 @@ export const SocketProvider = ({ children }) => {
 
       newSocket.on('connect', () => {
         console.log('Connected to server');
+        // Join user room for notifications
+        newSocket.emit('join-user-room');
       });
 
       newSocket.on('disconnect', () => {
