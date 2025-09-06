@@ -18,6 +18,9 @@ const Home = () => {
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [showCustomizeSidebar, setShowCustomizeSidebar] = useState(false);
+  const [selectedBackground, setSelectedBackground] = useState(() => {
+    return localStorage.getItem("homeBackground") || "gray-50";
+  });
 
   const { user } = useAuth();
 
@@ -86,6 +89,39 @@ const Home = () => {
     return "Good evening";
   };
 
+  const handleBackgroundChange = (bgId, bgColor) => {
+    setSelectedBackground(bgId);
+    // Save to localStorage for persistence
+    localStorage.setItem("homeBackground", bgId);
+    // Apply the background color to the main content area
+    const mainContent = document.querySelector(".main-content-area");
+    if (mainContent) {
+      mainContent.style.backgroundColor = bgColor;
+    }
+  };
+
+  const getBackgroundClass = () => {
+    const backgroundMap = {
+      dark: "bg-gray-800",
+      white: "bg-white",
+      "gray-50": "bg-gray-50",
+      "blue-50": "bg-blue-50",
+      "green-50": "bg-green-50",
+      "yellow-50": "bg-yellow-50",
+      "pink-50": "bg-pink-50",
+      "purple-50": "bg-purple-50",
+      "orange-50": "bg-orange-50",
+      "indigo-50": "bg-indigo-50",
+      "teal-50": "bg-teal-50",
+      "cyan-50": "bg-cyan-50",
+      "lime-50": "bg-lime-50",
+      "emerald-50": "bg-emerald-50",
+      "rose-50": "bg-rose-50",
+      "red-50": "bg-red-50",
+    };
+    return backgroundMap[selectedBackground] || "bg-gray-50";
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -95,7 +131,7 @@ const Home = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={`min-h-screen ${getBackgroundClass()}`}>
       <div className="flex">
         {/* Sidebar */}
         <Sidebar
@@ -115,7 +151,7 @@ const Home = () => {
           />
 
           {/* Home Content */}
-          <div className="flex-1 p-6">
+          <div className="flex-1 p-6 main-content-area">
             <div className="max-w-7xl mx-auto">
               {/* Page Header */}
               <div className="mb-8">
@@ -216,8 +252,24 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Customize Sidebar */}
-        {showCustomizeSidebar && <CustomizeSidebar />}
+        {/* Customize Sidebar Overlay */}
+        {showCustomizeSidebar && (
+          <>
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black bg-opacity-50 z-40 animate-fade-in"
+              onClick={() => setShowCustomizeSidebar(false)}
+            />
+            {/* Sidebar */}
+            <div className="fixed right-0 top-0 h-full z-50 transform transition-all duration-500 ease-out animate-slide-in-right">
+              <CustomizeSidebar
+                onClose={() => setShowCustomizeSidebar(false)}
+                onBackgroundChange={handleBackgroundChange}
+                currentBackground={selectedBackground}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {/* Modals */}

@@ -481,9 +481,7 @@ router.post('/:id/comments', [
     res.json({
       success: true,
       message: 'Comment added successfully',
-      data: {
-        task
-      }
+      data: { task }
     });
 
   } catch (error) {

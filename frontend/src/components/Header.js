@@ -6,10 +6,10 @@ import {
   Bell,
   ChevronDown,
   Menu,
-  Plus,
-  Clock,
+    Clock,
   ChevronLeft,
   ChevronRight,
+  Home,
 } from "lucide-react";
 
 const Header = ({ user, onSearch }) => {
@@ -88,6 +88,15 @@ const Header = ({ user, onSearch }) => {
 
         {/* Right side */}
         <div className="flex items-center space-x-4">
+          {/* Home */}
+          <button
+            onClick={() => (window.location.href = "/dashboard")}
+            className="p-2 text-gray-300 hover:text-white transition-colors"
+            title="Home"
+          >
+            <Home className="w-5 h-5" />
+          </button>
+
           {/* Help */}
           <button className="p-2 text-gray-300 hover:text-white transition-colors">
             <HelpCircle className="w-5 h-5" />

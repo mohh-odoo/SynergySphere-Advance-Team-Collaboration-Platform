@@ -1,31 +1,42 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ChevronRight,
   Plus,
   Lightbulb,
   FileText,
   MessageSquare,
+  X,
 } from "lucide-react";
 
-const CustomizeSidebar = () => {
-  const [selectedBackground, setSelectedBackground] = useState("white");
+const CustomizeSidebar = ({
+  onClose,
+  onBackgroundChange,
+  currentBackground = "gray-50",
+}) => {
+  const [selectedBackground, setSelectedBackground] =
+    useState(currentBackground);
+
+  useEffect(() => {
+    setSelectedBackground(currentBackground);
+  }, [currentBackground]);
 
   const backgroundColors = [
+    { id: "dark", color: "#1f2937", name: "Dark Gray" },
     { id: "white", color: "#ffffff", name: "White" },
     { id: "gray-50", color: "#f9fafb", name: "Light Gray" },
     { id: "blue-50", color: "#eff6ff", name: "Light Blue" },
     { id: "green-50", color: "#f0fdf4", name: "Light Green" },
     { id: "yellow-50", color: "#fefce8", name: "Light Yellow" },
-    { id: "red-50", color: "#fef2f2", name: "Light Red" },
-    { id: "purple-50", color: "#faf5ff", name: "Light Purple" },
     { id: "pink-50", color: "#fdf2f8", name: "Light Pink" },
+    { id: "purple-50", color: "#faf5ff", name: "Light Purple" },
+    { id: "orange-50", color: "#fff7ed", name: "Light Orange" },
     { id: "indigo-50", color: "#eef2ff", name: "Light Indigo" },
     { id: "teal-50", color: "#f0fdfa", name: "Light Teal" },
-    { id: "orange-50", color: "#fff7ed", name: "Light Orange" },
     { id: "cyan-50", color: "#ecfeff", name: "Light Cyan" },
     { id: "lime-50", color: "#f7fee7", name: "Light Lime" },
     { id: "emerald-50", color: "#ecfdf5", name: "Light Emerald" },
     { id: "rose-50", color: "#fff1f2", name: "Light Rose" },
+    { id: "red-50", color: "#fef2f2", name: "Light Red" },
   ];
 
   const availableWidgets = [
@@ -56,11 +67,21 @@ const CustomizeSidebar = () => {
   ];
 
   return (
-    <div className="w-80 bg-gray-100 border-l border-gray-200 p-6 h-screen overflow-y-auto">
+    <div className="w-80 bg-gray-100 border-l border-gray-200 p-6 h-screen overflow-y-auto shadow-2xl">
       {/* Header */}
-      <div className="flex items-center gap-2 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900">Customize home</h2>
-        <ChevronRight className="w-5 h-5 text-gray-400" />
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Customize home
+          </h2>
+          <ChevronRight className="w-5 h-5 text-gray-400" />
+        </div>
+        <button
+          onClick={onClose}
+          className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-full transition-all duration-200 ease-in-out"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Background Section */}
@@ -70,18 +91,21 @@ const CustomizeSidebar = () => {
           {backgroundColors.map((bg) => (
             <button
               key={bg.id}
-              onClick={() => setSelectedBackground(bg.id)}
-              className={`w-8 h-8 rounded-full border-2 transition-all ${
+              onClick={() => {
+                setSelectedBackground(bg.id);
+                onBackgroundChange(bg.id, bg.color);
+              }}
+              className={`w-8 h-8 rounded-full border-2 transition-all duration-300 ease-in-out transform hover:scale-110 ${
                 selectedBackground === bg.id
-                  ? "border-gray-400 scale-110"
-                  : "border-gray-200 hover:border-gray-300"
+                  ? "border-gray-400 scale-110 shadow-lg"
+                  : "border-gray-200 hover:border-gray-300 hover:shadow-md"
               }`}
               style={{ backgroundColor: bg.color }}
               title={bg.name}
             >
               {selectedBackground === bg.id && (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="w-3 h-3 bg-gray-600 rounded-full"></div>
+                <div className="w-full h-full flex items-center justify-center animate-fade-in">
+                  <div className="w-3 h-3 bg-white rounded-full shadow-sm"></div>
                 </div>
               )}
             </button>
@@ -102,7 +126,7 @@ const CustomizeSidebar = () => {
             return (
               <div
                 key={widget.id}
-                className="bg-white rounded-lg border border-gray-200 p-4"
+                className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-all duration-300 ease-in-out hover:border-gray-300"
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
@@ -111,7 +135,7 @@ const CustomizeSidebar = () => {
                       {widget.title}
                     </h4>
                   </div>
-                  <button className="text-xs text-purple-600 hover:text-purple-700 font-medium">
+                  <button className="text-xs text-purple-600 hover:text-purple-700 font-medium transition-colors duration-200 ease-in-out hover:bg-purple-50 px-2 py-1 rounded">
                     + Add
                   </button>
                 </div>
@@ -147,13 +171,13 @@ const CustomizeSidebar = () => {
                   )}
 
                   {widget.id === "notepad" && (
-                    <div className="bg-white border border-gray-300 rounded p-2">
+                    <div className="bg-white border border-gray-300 rounded p-2 relative">
                       <div className="space-y-1">
                         <div className="h-1 bg-gray-200 rounded w-3/4"></div>
                         <div className="h-1 bg-gray-200 rounded w-1/2"></div>
                         <div className="h-1 bg-gray-200 rounded w-2/3"></div>
                       </div>
-                      <div className="mt-2 w-4 h-4 bg-gray-300 rounded"></div>
+                      <div className="absolute bottom-1 right-1 w-3 h-3 bg-gray-300 rounded"></div>
                     </div>
                   )}
 
