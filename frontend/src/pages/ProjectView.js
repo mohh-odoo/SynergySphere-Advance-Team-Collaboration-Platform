@@ -346,6 +346,8 @@ const ProjectView = () => {
                       tasks={filteredTasks}
                       view={view}
                       onTaskSelect={handleTaskSelect}
+                      project={project}
+                      onCreateTask={() => setShowCreateTask(true)}
                     />
                   </>
                 )}

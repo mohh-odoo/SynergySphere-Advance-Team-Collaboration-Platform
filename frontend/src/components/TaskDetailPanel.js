@@ -174,8 +174,12 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
               </span>
             </button>
           </div>
+          
+        
           <div className="flex items-center space-x-2">
-            <button className="p-2 text-gray-400 hover:text-gray-600">
+            <button className="p-2 text-gray-400 hove
+            
+            t-gray-600">
               <Link className="w-4 h-4" />
             </button>
             <button className="p-2 text-gray-400 hover:text-gray-600">
@@ -190,15 +194,14 @@ const TaskDetailPanel = ({ task, onUpdate, onClose }) => {
             <button className="p-2 text-gray-400 hover:text-gray-600">
               <Expand className="w-4 h-4" />
             </button>
-            <button className="p-2 text-gray-400 hover:text-gray-600">
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 text-gray-400 hover:text-gray-600"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              {/* Close Button */}
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors duration-200"
+                title="Close task details"
+              >
+                <X className="w-5 h-5" />
+              </button>
           </div>
         </div>
 

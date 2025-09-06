@@ -72,7 +72,7 @@ router.get("/", auth, async (req, res) => {
 router.get("/projects/:projectId", auth, async (req, res) => {
   try {
     const { projectId } = req.params;
-    const { status, assignee } = req.query;
+    const { status, assignee, startDate, endDate } = req.query;
 
     // Check if user has access to the project
     const project = await Project.findOne({
@@ -98,11 +98,19 @@ router.get("/projects/:projectId", auth, async (req, res) => {
       query.assignee = assignee;
     }
 
+    // Add date range filter for calendar view
+    if (startDate && endDate) {
+      query.dueDate = {
+        $gte: new Date(startDate),
+        $lte: new Date(endDate)
+      };
+    }
+
     const tasks = await Task.find(query)
       .populate("assignee", "name email avatar")
       .populate("creator", "name email avatar")
       .populate("comments.author", "name email avatar")
-      .sort({ position: 1, createdAt: -1 });
+      .sort({ dueDate: 1, position: 1, createdAt: -1 });
 
     res.json({
       success: true,

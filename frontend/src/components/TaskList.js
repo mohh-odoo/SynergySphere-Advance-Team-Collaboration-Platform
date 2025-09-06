@@ -13,8 +13,10 @@ import {
 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { useTheme } from '../contexts/ThemeContext';
+import Timeline from './Timeline';
+import CalendarView from './Calendar';
 
-const TaskList = ({ tasks, view, onTaskSelect }) => {
+const TaskList = ({ tasks, view, onTaskSelect, project, onCreateTask }) => {
   const [expandedSections, setExpandedSections] = useState({
     Open: true,
     InProgress: true,
@@ -23,6 +25,16 @@ const TaskList = ({ tasks, view, onTaskSelect }) => {
     Cancelled: false
   });
   const { isDark } = useTheme();
+
+  // Handle Timeline view
+  if (view === 'Timeline') {
+    return <Timeline tasks={tasks} project={project} onTaskSelect={onTaskSelect} />;
+  }
+
+  // Handle Calendar view
+  if (view === 'Calendar') {
+    return <CalendarView tasks={tasks} project={project} onTaskSelect={onTaskSelect} onCreateTask={onCreateTask} />;
+  }
 
   const toggleSection = (section) => {
     setExpandedSections(prev => ({
