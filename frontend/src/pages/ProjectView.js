@@ -7,6 +7,7 @@ import Header from '../components/Header';
 import TaskList from '../components/TaskList';
 import TaskDetailPanel from '../components/TaskDetailPanel';
 import CreateTaskModal from '../components/CreateTaskModal';
+import CreateProjectModal from '../components/CreateProjectModal';
 import ProjectMembers from '../components/ProjectMembers';
 import api from '../utils/axiosConfig';
 import toast from 'react-hot-toast';
@@ -23,6 +24,7 @@ const ProjectView = () => {
   const [selectedTask, setSelectedTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showCreateTask, setShowCreateTask] = useState(false);
+  const [showCreateProject, setShowCreateProject] = useState(false);
   const [view, setView] = useState('List');
   const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('tasks');
@@ -182,6 +184,7 @@ const ProjectView = () => {
         <Sidebar 
           projects={projects}
           onProjectSelect={handleProjectSelect}
+          onCreateProject={() => setShowCreateProject(true)}
         />
 
         {/* Main Content */}
@@ -343,6 +346,26 @@ const ProjectView = () => {
           project={project}
           onClose={() => setShowCreateTask(false)}
           onSubmit={handleCreateTask}
+        />
+      )}
+
+      {showCreateProject && (
+        <CreateProjectModal
+          onClose={() => setShowCreateProject(false)}
+          onSubmit={async (projectData) => {
+            try {
+              const response = await api.post('/api/projects', projectData);
+              const created = response.data.data.project;
+              // refresh list and navigate
+              await fetchProjects();
+              setShowCreateProject(false);
+              toast.success('Project created successfully!');
+              navigate(`/project/${created._id}`);
+            } catch (error) {
+              console.error('Error creating project:', error);
+              toast.error('Failed to create project');
+            }
+          }}
         />
       )}
     </div>
